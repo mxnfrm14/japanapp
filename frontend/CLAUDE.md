@@ -12,6 +12,7 @@ pnpm install
 pnpm dev      # Vite on :5173
 pnpm lint     # must pass — CI gate
 pnpm build    # must pass — CI gate
+pnpm test     # node --test tests/*.test.mjs (Node built-in runner; not run in CI)
 pnpm preview
 ```
 
@@ -24,11 +25,14 @@ import or variable fails CI.
 ## Data access
 
 `src/services/api.js` is a hand-rolled `fetch` wrapper — **not axios**, despite what the root README says.
-It exposes only `apiClient.get(path, { params })` and `apiClient.post(path, body)`. There is no `put`,
-`patch`, or `delete`; add them to this module rather than calling `fetch` from a component.
+It exposes `apiClient.get(path, { params })`, `post(path, body)`, `put(path, body)` and `delete(path)`.
+There is no `patch`; add missing verbs to this module rather than calling `fetch` from a component.
 
-It handles three things centrally: JSON headers, `Authorization: Bearer <localStorage.authToken>`, and
-401 → clear tokens + `window.location.href = '/login'`. Thrown errors carry `error.response = { status, data }`.
+It handles three things centrally: JSON headers, `Authorization: Bearer <localStorage.authToken>`, and 401s.
+On a 401 it calls `onUnauthorized` (→ `authStore.requestSessionExtension()`, which POSTs `/auth/refresh`)
+and retries once. A second 401 calls `onSessionExpired` → `clearAuth`. There is no `window.location`
+redirect. The handlers are registered with `configureAuthHandlers` at the bottom of `stores/authStore.js`,
+and token helpers live in `services/session.js`. Thrown errors carry `error.response = { status, data }`.
 
 Two fetching patterns coexist:
 - **React Query** (`QueryClientProvider` is wired in `main.jsx`) via hooks in `src/hooks/useApi.js`.

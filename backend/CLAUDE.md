@@ -22,6 +22,7 @@ any sanctioned edit.
 ```bash
 uv sync
 uv run python -m compileall app   # the only check CI runs
+uv run pytest                     # test_*.py exist in backend/, but CI doesn't run them
 ./start.sh                        # uvicorn app.main:app on 0.0.0.0:8000
 ```
 
@@ -37,7 +38,7 @@ Every domain is split three ways, and edits stay in the matching layer:
 - `app/services/<domain>.py` — all SQL, using `get_db_cursor()`
 - `app/models/<domain>.py` — Pydantic request/response models
 
-Domains: `auth`, `ai`, `kana`, `kanji`, `search`, `vocabulary` (+ `profile`, `db`, `services` service-only modules).
+Domains: `auth`, `ai`, `diary`, `favorites`, `kana`, `kanji`, `search`, `vocabulary` (+ `profile`, `db`, `services` service-only modules).
 
 ## Data access
 
