@@ -15,29 +15,10 @@ import {
 import { useFavoriteItems } from '../hooks/useFavorites'
 import FavoriteButton from './FavoriteButton'
 import FavoritesNotice from './FavoritesNotice'
-import TatoebaExample from './TatoebaExample'
-import { getTatoebaState } from '../utils/tatoeba'
+import ExampleSentence from './ExampleSentence'
+import { resolveExample } from '../utils/tatoeba'
 
 const KANJI_RANGE = /[一-龯]/
-
-/** Split a sentence so the day's word can be tinted inside it. */
-function highlightWord(sentence, word, reading) {
-  const text = String(sentence || '')
-  const needle = [word, reading].find((candidate) => candidate && text.includes(candidate))
-  if (!needle) return [{ text, match: false }]
-
-  const parts = []
-  let cursor = 0
-
-  for (let index = text.indexOf(needle); index !== -1; index = text.indexOf(needle, cursor)) {
-    if (index > cursor) parts.push({ text: text.slice(cursor, index), match: false })
-    parts.push({ text: needle, match: true })
-    cursor = index + needle.length
-  }
-
-  if (cursor < text.length) parts.push({ text: text.slice(cursor), match: false })
-  return parts
-}
 
 function IconButton({ label, onClick, disabled = false, children }) {
   return (
@@ -107,7 +88,8 @@ export default function DailyWordCard() {
 
   const watermark = Array.from(word.japanese || '').find((char) => KANJI_RANGE.test(char))
   const linkedKanjis = word.linked_kanjis || []
-  const tatoebaFound = getTatoebaState(word) === 'found'
+  const exampleSource = resolveExample(word).source
+  const hasExample = exampleSource === 'tatoeba' || exampleSource === 'jisho'
 
   return (
     <section className="home-panel daily-word-card" aria-labelledby="daily-word-heading">
@@ -161,22 +143,9 @@ export default function DailyWordCard() {
         <p className="daily-word-meaning">{word.meaning || 'No meaning provided.'}</p>
       </div>
 
-      {tatoebaFound ? (
+      {hasExample && (
         <div className="daily-word-example">
-          <TatoebaExample example={word.tatoeba_example} word={word.japanese} compact />
-        </div>
-      ) : word.example_sentence && (
-        <div className="daily-word-example">
-          <p lang="ja" className="font-cjk">
-            {highlightWord(word.example_sentence, word.japanese, word.reading).map((part, index) => (
-              <span key={index} className={part.match ? 'daily-word-highlight' : undefined}>
-                {part.text}
-              </span>
-            ))}
-          </p>
-          {word.example_translation && (
-            <p className="daily-word-translation">{word.example_translation}</p>
-          )}
+          <ExampleSentence item={word} compact />
         </div>
       )}
 

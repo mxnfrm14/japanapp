@@ -4,27 +4,9 @@ import apiClient from "../services/api";
 import { useFavoriteItems } from "../hooks/useFavorites";
 import FavoriteButton from "../components/FavoriteButton";
 import FavoritesNotice from "../components/FavoritesNotice";
-import TatoebaExample from "../components/TatoebaExample";
-import { getTatoebaState } from "../utils/tatoeba";
+import ExampleSentence from "../components/ExampleSentence";
+import { resolveExample } from "../utils/tatoeba";
 import { ArrowUpRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
-
-function highlightWord(sentence, word, reading) {
-  const text = String(sentence || "");
-  const needle = [word, reading].find((candidate) => candidate && text.includes(candidate));
-  if (!needle) return [{ text, match: false }];
-
-  const parts = [];
-  let cursor = 0;
-
-  for (let index = text.indexOf(needle); index !== -1; index = text.indexOf(needle, cursor)) {
-    if (index > cursor) parts.push({ text: text.slice(cursor, index), match: false });
-    parts.push({ text: needle, match: true });
-    cursor = index + needle.length;
-  }
-
-  if (cursor < text.length) parts.push({ text: text.slice(cursor), match: false });
-  return parts;
-}
 
 function DetailRow({ label, children }) {
   return (
@@ -170,36 +152,13 @@ export default function VocabularyDetail() {
             </div>
           </section>
 
-          <section className="">
-            <DetailRow label="Example Sentence">
-              <div className="relative mt-8">
-                {item.example_sentence && (
-                  <p className="font-display text-xl text-text-primary md:text-2xl">
-                    {highlightWord(item.example_sentence, item.japanese, item.reading).map((part, index) => (
-                      <span key={index} className={part.match ? "text-primary" : undefined}>
-                        {part.text}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {item.example_translation && (
-                  <p className="mt-2 text-sm text-text-muted">
-                    {item.example_translation}
-                  </p>
-                )}
-              </div>
-            </DetailRow>
-            {getTatoebaState(item) !== "unavailable" && (
-              <div className="mt-4">
-                <DetailRow label="Example Sentence (Tatoeba)">
-                  <TatoebaExample
-                    example={item.tatoeba_example}
-                    word={item.japanese}
-                  />
-                </DetailRow>
-              </div>
-            )}
-          </section>
+          {resolveExample(item).source !== "none" && (
+            <section className="">
+              <DetailRow label="Example Sentence">
+                <ExampleSentence item={item} />
+              </DetailRow>
+            </section>
+          )}
           <section className="grid gap-4 md:grid-cols-2">
             <DetailRow label="Tags">
               <div className="flex flex-wrap gap-2">
