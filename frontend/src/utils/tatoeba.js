@@ -104,9 +104,10 @@ export function highlightSegments(segments, word) {
   return out
 }
 
-export function highlightPlainText(text, word) {
+export function highlightPlainText(text, word, reading) {
   const source = typeof text === 'string' ? text : ''
-  const ranges = findRanges(source, word)
+  let ranges = findRanges(source, word)
+  if (ranges.length === 0) ranges = findRanges(source, reading)
   if (ranges.length === 0) return [{ base: source, highlight: false }]
   const out = []
   let cursor = 0
@@ -117,6 +118,22 @@ export function highlightPlainText(text, word) {
   }
   if (cursor < source.length) out.push({ base: source.slice(cursor), highlight: false })
   return out
+}
+
+// Tatoeba first, Jisho as fallback.
+export function resolveExample(item) {
+  const state = getTatoebaState(item)
+  if (state === 'found') return { source: 'tatoeba', example: item.tatoeba_example }
+  if (item != null && typeof item === 'object') {
+    const raw = item.example_sentence
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const t = item.example_translation
+      const translation = typeof t === 'string' && t.trim() !== '' ? t.trim() : null
+      return { source: 'jisho', sentence: raw.trim(), translation }
+    }
+  }
+  if (state === 'pending' || state === 'not_found') return { source: 'empty', state }
+  return { source: 'none' }
 }
 
 export function safeTatoebaUrl(url) {

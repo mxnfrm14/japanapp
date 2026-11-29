@@ -6,6 +6,7 @@ import {
   highlightPlainText,
   highlightSegments,
   parseFurigana,
+  resolveExample,
   safeTatoebaUrl,
 } from '../src/utils/tatoeba.js'
 
@@ -222,16 +223,83 @@ test('safeTatoebaUrl', () => {
   assert.equal(safeTatoebaUrl(undefined), null)
 })
 
-test('daily word card gating: getTatoebaState on loading/partial words', () => {
+test('daily word card gating: resolveExample on loading/partial words', () => {
   // DailyWordCard only calls it with a loaded word, but it must never throw.
   for (const w of [null, undefined, {}, { japanese: '猫' }, 'str', 42]) {
-    assert.equal(getTatoebaState(w), 'unavailable')
+    assert.deepEqual(resolveExample(w), { source: 'none' })
   }
-  assert.equal(getTatoebaState({ japanese: '猫', example_sentence: 'x', tatoeba_example: null }), 'pending')
-  assert.equal(getTatoebaState({ tatoeba_example: { found: false } }), 'not_found')
-  // found without a Jisho example_sentence: still 'found', so Tatoeba is shown.
-  assert.equal(
-    getTatoebaState({ japanese: '猫', tatoeba_example: { found: true, sentence: { text: '猫がいる。' } } }),
-    'found',
-  )
+  assert.deepEqual(resolveExample({ japanese: '猫', tatoeba_example: null }), { source: 'empty', state: 'pending' })
+  assert.deepEqual(resolveExample({ tatoeba_example: { found: false } }), { source: 'empty', state: 'not_found' })
+  // found without a Jisho example_sentence: Tatoeba is shown.
+  const ex = { found: true, sentence: { text: '猫がいる。' } }
+  assert.deepEqual(resolveExample({ japanese: '猫', tatoeba_example: ex }), { source: 'tatoeba', example: ex })
+})
+
+test('resolveExample matrix: state x Jisho', () => {
+  const found = { found: true, sentence: { text: '猫がいる。' } }
+  const states = {
+    found: { tatoeba_example: found },
+    not_found: { tatoeba_example: { found: false } },
+    pending: { tatoeba_example: null },
+    unavailable: {},
+  }
+  const jishos = {
+    present: { example_sentence: '  猫がいる。 ', example_translation: ' There is a cat. ' },
+    presentNoTranslation: { example_sentence: 'x', example_translation: null },
+    absent: {},
+    nullSentence: { example_sentence: null },
+    emptyString: { example_sentence: '', example_translation: 'ignored' },
+    spaces: { example_sentence: '   ', example_translation: 'ignored' },
+  }
+  const expectedNoJisho = {
+    found: { source: 'tatoeba', example: found },
+    not_found: { source: 'empty', state: 'not_found' },
+    pending: { source: 'empty', state: 'pending' },
+    unavailable: { source: 'none' },
+  }
+  for (const [s, base] of Object.entries(states)) {
+    for (const [j, extra] of Object.entries(jishos)) {
+      const got = resolveExample({ ...base, ...extra })
+      const hasJisho = j === 'present' || j === 'presentNoTranslation'
+      let want = expectedNoJisho[s]
+      if (s !== 'found' && hasJisho) {
+        want =
+          j === 'present'
+            ? { source: 'jisho', sentence: '猫がいる。', translation: 'There is a cat.' }
+            : { source: 'jisho', sentence: 'x', translation: null }
+      }
+      assert.deepEqual(got, want, `${s} / ${j}`)
+    }
+  }
+  assert.deepEqual(resolveExample(null), { source: 'none' })
+  assert.deepEqual(resolveExample(undefined), { source: 'none' })
+  assert.deepEqual(resolveExample('str'), { source: 'none' })
+  assert.deepEqual(resolveExample({ example_sentence: 'a', example_translation: '  ' }), {
+    source: 'jisho',
+    sentence: 'a',
+    translation: null,
+  })
+})
+
+test('highlightPlainText: falls back to reading when word is absent', () => {
+  const text = 'ねこがいる。ねこ'
+  const out = highlightPlainText(text, '猫', 'ねこ')
+  assert.deepEqual(out, [
+    { base: 'ねこ', highlight: true },
+    { base: 'がいる。', highlight: false },
+    { base: 'ねこ', highlight: true },
+  ])
+  // word wins when both are present
+  const both = highlightPlainText('猫とねこ', '猫', 'ねこ')
+  assert.equal(hl(both), '猫')
+  // neither present
+  assert.deepEqual(highlightPlainText('犬', '猫', 'ねこ'), [{ base: '犬', highlight: false }])
+  // empty / missing reading
+  assert.deepEqual(highlightPlainText('ねこ', '猫', ''), [{ base: 'ねこ', highlight: false }])
+  assert.deepEqual(highlightPlainText('ねこ', '猫', null), [{ base: 'ねこ', highlight: false }])
+  for (const [w, r] of [['猫', 'ねこ'], ['猫', ''], ['', 'ねこ'], ['zzz', 'qqq']]) {
+    for (const t of [text, '猫とねこ', '犬']) {
+      assert.equal(highlightPlainText(t, w, r).map((s) => s.base).join(''), t, `${t} / ${w} / ${r}`)
+    }
+  }
 })
