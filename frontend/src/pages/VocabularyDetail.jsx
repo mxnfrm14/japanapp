@@ -4,6 +4,8 @@ import apiClient from "../services/api";
 import { useFavoriteItems } from "../hooks/useFavorites";
 import FavoriteButton from "../components/FavoriteButton";
 import FavoritesNotice from "../components/FavoritesNotice";
+import TatoebaExample from "../components/TatoebaExample";
+import { getTatoebaState } from "../utils/tatoeba";
 import { ArrowUpRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 
 function highlightWord(sentence, word, reading) {
@@ -187,6 +189,16 @@ export default function VocabularyDetail() {
                 )}
               </div>
             </DetailRow>
+            {getTatoebaState(item) !== "unavailable" && (
+              <div className="mt-4">
+                <DetailRow label="Example Sentence (Tatoeba)">
+                  <TatoebaExample
+                    example={item.tatoeba_example}
+                    word={item.japanese}
+                  />
+                </DetailRow>
+              </div>
+            )}
           </section>
           <section className="grid gap-4 md:grid-cols-2">
             <DetailRow label="Tags">
