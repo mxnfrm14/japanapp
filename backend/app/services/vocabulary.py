@@ -1,8 +1,33 @@
 """Vocabulary data access helpers."""
 
+import logging
 from typing import Any, Optional
 
+from psycopg2.extras import Json
+
 from app.services.db import get_db_cursor
+from app.services.tatoeba import TatoebaError, fetch_tatoeba_example
+
+logger = logging.getLogger(__name__)
+
+
+def fill_tatoeba_example(vocabulary_id: str, japanese: str) -> None:
+    """Background task: store the Tatoeba example for a freshly imported word.
+
+    Never raises. On network/HTTP errors the column stays NULL so it can be retried.
+    """
+    try:
+        example = fetch_tatoeba_example(japanese)
+        with get_db_cursor() as cur:
+            cur.execute(
+                "UPDATE public.vocabulary_item SET tatoeba_example = %s::jsonb "
+                "WHERE id = %s AND tatoeba_example IS NULL",
+                [Json(example), vocabulary_id],
+            )
+    except TatoebaError as exc:
+        logger.warning("Tatoeba lookup failed (%s)", exc)
+    except Exception:
+        logger.exception("Could not store Tatoeba example")
 
 
 def import_vocabulary_item(item: dict[str, Any]) -> dict[str, Any]:

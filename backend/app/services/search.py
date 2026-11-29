@@ -1,10 +1,10 @@
 """Unified search helpers for vocabulary and kanji."""
 
-from typing import Any
+from typing import Any, Callable
 
 from app.services.db import get_db_cursor
 from app.services.jisho import fetch_jisho_vocabulary
-from app.services.vocabulary import import_vocabulary_item
+from app.services.vocabulary import fill_tatoeba_example, import_vocabulary_item
 
 
 def _normalize_search_row(row: dict[str, Any], item_type: str) -> dict[str, Any]:
@@ -36,6 +36,7 @@ def search_vocabulary_and_kanji(
     jlpt: int | None = None,
     tag: str | None = None,
     type_filter: str | None = None,
+    schedule: Callable[..., Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Search locally first, importing one Jisho word only when nothing matches."""
     q = q.strip()
@@ -55,6 +56,9 @@ def search_vocabulary_and_kanji(
         return []
 
     row = import_vocabulary_item(vocabulary)
+    if schedule is not None:
+        # Runs after the response is sent; no-op if the row already has a value.
+        schedule(fill_tatoeba_example, row["id"], row["japanese"])
     # A concurrent import may have found an existing row with different metadata.
     if jlpt is not None and row["difficulty_level"] != jlpt:
         return []
