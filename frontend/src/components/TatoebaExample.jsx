@@ -78,6 +78,7 @@ export default function TatoebaExample({ example, word, compact = false }) {
   return (
     <div className="space-y-2">
       <p
+        lang="ja"
         className={`font-display leading-relaxed text-text-primary ${
           compact ? "text-base md:text-lg" : "text-xl md:text-2xl"
         }`}
