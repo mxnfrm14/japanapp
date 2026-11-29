@@ -15,6 +15,8 @@ import {
 import { useFavoriteItems } from '../hooks/useFavorites'
 import FavoriteButton from './FavoriteButton'
 import FavoritesNotice from './FavoritesNotice'
+import TatoebaExample from './TatoebaExample'
+import { getTatoebaState } from '../utils/tatoeba'
 
 const KANJI_RANGE = /[一-龯]/
 
@@ -105,6 +107,7 @@ export default function DailyWordCard() {
 
   const watermark = Array.from(word.japanese || '').find((char) => KANJI_RANGE.test(char))
   const linkedKanjis = word.linked_kanjis || []
+  const tatoebaFound = getTatoebaState(word) === 'found'
 
   return (
     <section className="home-panel daily-word-card" aria-labelledby="daily-word-heading">
@@ -158,7 +161,11 @@ export default function DailyWordCard() {
         <p className="daily-word-meaning">{word.meaning || 'No meaning provided.'}</p>
       </div>
 
-      {word.example_sentence && (
+      {tatoebaFound ? (
+        <div className="daily-word-example">
+          <TatoebaExample example={word.tatoeba_example} word={word.japanese} compact />
+        </div>
+      ) : word.example_sentence && (
         <div className="daily-word-example">
           <p lang="ja" className="font-cjk">
             {highlightWord(word.example_sentence, word.japanese, word.reading).map((part, index) => (

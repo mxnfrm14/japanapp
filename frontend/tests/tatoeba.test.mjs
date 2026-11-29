@@ -221,3 +221,17 @@ test('safeTatoebaUrl', () => {
   assert.equal(safeTatoebaUrl(null), null)
   assert.equal(safeTatoebaUrl(undefined), null)
 })
+
+test('daily word card gating: getTatoebaState on loading/partial words', () => {
+  // DailyWordCard only calls it with a loaded word, but it must never throw.
+  for (const w of [null, undefined, {}, { japanese: '猫' }, 'str', 42]) {
+    assert.equal(getTatoebaState(w), 'unavailable')
+  }
+  assert.equal(getTatoebaState({ japanese: '猫', example_sentence: 'x', tatoeba_example: null }), 'pending')
+  assert.equal(getTatoebaState({ tatoeba_example: { found: false } }), 'not_found')
+  // found without a Jisho example_sentence: still 'found', so Tatoeba is shown.
+  assert.equal(
+    getTatoebaState({ japanese: '猫', tatoeba_example: { found: true, sentence: { text: '猫がいる。' } } }),
+    'found',
+  )
+})

@@ -33,12 +33,13 @@ function AttributionLink({ label, author, license, url }) {
   );
 }
 
-export default function TatoebaExample({ example, word }) {
+export default function TatoebaExample({ example, word, compact = false }) {
   if (example === undefined) return null;
 
   const state = getTatoebaState({ tatoeba_example: example });
 
   if (state !== "found") {
+    if (compact) return null;
     return (
       <p className="text-sm text-text-muted">
         {state === "pending"
@@ -76,7 +77,13 @@ export default function TatoebaExample({ example, word }) {
 
   return (
     <div className="space-y-2">
-      <p className="font-display leading-relaxed text-text-primary text-xl md:text-2xl">{japanese}</p>
+      <p
+        className={`font-display leading-relaxed text-text-primary ${
+          compact ? "text-base md:text-lg" : "text-xl md:text-2xl"
+        }`}
+      >
+        {japanese}
+      </p>
       {translation?.text ? (
         <p className="text-sm text-text-muted">{translation.text}</p>
       ) : null}
