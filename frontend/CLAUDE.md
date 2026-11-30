@@ -59,34 +59,51 @@ a page means adding that full wrapper — there is no shared layout route.
 - It tracks text selection globally and renders a floating "Ask AI about selection" button.
 - On desktop, non-home/settings/ai pages get a side AI chat panel that shrinks content to `w-3/4`. Wide page
   layouts must survive that.
-- Mobile (`<768px`) swaps the sidebar for `BottomNav`.
+- Mobile (`<768px`) swaps the sidebar for `BottomNav`; its "Study" tab opens `StudySheet` (Vocabulary, Kana,
+  Kanji, Flashcards). On desktop the sidebar width is driven by the CSS variable `--sidebar-w`, set in `Layout`
+  (`TopNavBar` and content padding read it).
 
 ## Styling
 
-Tailwind **v4**. All design tokens live in the `@theme` block at the top of `src/index.css`; `tailwind.config.js`
-only carries content paths and `darkMode: 'class'`. daisyUI is loaded as a Tailwind plugin, so `btn`,
-`btn-primary`, `badge` etc. are available and used.
+Tailwind **v4, CSS-first**: there is no `tailwind.config.js` and **daisyUI is gone**. Everything lives in
+`src/index.css`, the source of truth:
+- Tokens in `@theme static` (light values). Dark mode redefines the same `--color-*` variables under `.dark`
+  in `@layer base`; `.dark` sits on `<html>` (set by `contexts/ThemeContext.jsx`, persisted in
+  `localStorage.theme`) and `@custom-variant dark` follows it. Tokens switch on their own, so a `dark:`
+  variant is only needed for non-token differences.
+- Component classes (in-house, `@layer components`): `.btn` (`-primary`, `-secondary`, `-ghost`, `-sm`, `-lg`,
+  `-circle`), `.badge` (`-sm`, `-lg`, `-neutral|primary|success|warning|error|info`), `.card` /
+  `.card-interactive`, `.chip` / `.chip-active`, `.icon-btn`, `.field` (input/select/textarea),
+  `.state-panel` / `.state-panel-error`, `.spinner` / `.spinner-sm`.
 
-Use the semantic token utilities, never raw hex or arbitrary colors:
+Tokens (use as `bg-*`, `text-*`, `border-*`, `shadow-*`, `font-*`):
 
-| Purpose | Classes |
+| Group | Names |
 |---|---|
-| Surfaces | `bg-bg`, `bg-bg-card`, `bg-surface` |
-| Text | `text-text-primary`, `text-text-secondary`, `text-text-muted`, `text-text-inverse` |
-| Accent | `text-primary`, `bg-primary`, `border-primary` (deep Japanese red) |
-| Fonts | `font-display` (headings), `font-ui`, `font-cjk` / `font-display` for Japanese glyphs |
+| Surfaces | `bg`, `surface`, `surface-raised`, `hover` |
+| Text | `text-primary`, `text-secondary`, `text-muted`, `text-disabled`, `text-inverse` |
+| Borders | `border`, `border-strong` |
+| Primary | `primary`, `primary-hover`, `primary-pressed`, `primary-subtle`; `primary-text` = red used as **text/icon**; `on-primary` = text on a primary fill |
+| Secondary | `secondary`, `secondary-hover` |
+| Status | `success`, `warning`, `error`, `info`, each with `-subtle` |
+| Shadows | `shadow-xs` … `shadow-xl`, `shadow-primary` |
+| Fonts | `font-display` (headings), `font-ui`, `font-cjk` (Japanese), `font-mono` |
 
-Dark mode is a `.dark` class on `<html>`, toggled by `contexts/ThemeContext.jsx` (persisted to
-`localStorage.theme`, defaults to `prefers-color-scheme`). Pair every custom border/background with a
-`dark:` variant — e.g. `border-gray-200 dark:border-gray-700`, the pattern used throughout the pages.
+Forbidden: `bg-bg-card`, `gray-*` / `red-*` / `text-white`, raw hex or arbitrary colors.
 
-`Guidelines.md` in this folder is the design-intent document (color meaning, spacing scale, touch targets,
-Japanese typography rules, mobile-first breakpoints). Follow its *intent*, but note its code samples are
-stale: they show `.tsx` files and inline `style={{ color: 'var(--accent-red)' }}`, whereas the real code is
-`.jsx` using the Tailwind token classes above. When they conflict, match the existing `.jsx` pages.
+Rules:
+- No element selectors outside `@layer base`. `h1`–`h6` and `p` have no default margin/size/color: always set
+  explicit classes.
+- Never `!important` (only the global reduced-motion block) and never the `!` modifier.
+- Page CSS files (`Home.css`, `Diary.css`, `Search.css`) must not declare local variables that redefine tokens.
+- `:focus-visible` and `prefers-reduced-motion` are handled globally; don't re-implement them per component.
+- Page headers use `components/PageHeader.jsx` (`{ title, jp, description, actions, className }`).
 
-Japanese text should be visually larger than Latin text and always rendered with a font stack that includes
-Noto Sans JP (`font-display`/`font-cjk` both do).
+`Guidelines.md` is the design-intent document (color meaning, Japanese typography, touch targets 44px,
+mobile-first). Where it and the code differ, match `index.css` and the existing `.jsx` pages.
+
+Japanese text should be visually larger than Latin text and use `font-cjk` or `font-display` (both include
+Noto Sans JP).
 
 ## Conventions in existing pages
 
@@ -95,4 +112,5 @@ Noto Sans JP (`font-display`/`font-cjk` both do).
 - Navigation to a detail page passes the already-loaded record through router state as a render hint:
   `navigate(\`/vocabulary/${item.id}\`, { state: { item } })` — the detail page still refetches.
 - Loading / error / empty are rendered as three explicit branches in the page body, not via a shared component.
+  Use `.state-panel` (and `.state-panel-error` with a "Try again" `.btn`) for the panels, `.spinner` for loading.
 - Icons come from `@phosphor-icons/react`.

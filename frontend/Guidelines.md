@@ -6,59 +6,31 @@ This document defines the design system for our Japanese language learning appli
 
 ## Color System
 
-### Brand Colors
-Our primary accent color is a deep Japanese red that embodies elegance and tradition:
+All tokens are defined in `src/index.css` (`@theme static`); dark mode redefines the same variables under
+`.dark`, so token classes switch on their own. Never use raw hex, `gray-*`, `red-*` or `text-white`.
 
-- **Primary Accent**: `--accent-red: #8f0020` (Deep Japanese Red)
-- **Accent Light**: `--accent-red-light: #b91437` (Lighter Red for gradients)
-- Use these colors for:
-  - Active states in navigation
-  - Primary action buttons
-  - Important highlights
-  - Brand elements (logo, AI Chat emphasis)
-  - Mastered/completed states
+- **Surfaces**: `bg-bg` (app background), `bg-surface` (cards), `bg-surface-raised` (elevated), `bg-hover`
+- **Text**: `text-text-primary`, `text-text-secondary`, `text-text-muted`, `text-text-disabled`, `text-text-inverse`
+- **Borders**: `border-border`, `border-border-strong`
+- **Primary (deep Japanese red, #8f0020)**: `bg-primary` (+ `-hover`, `-pressed`, `-subtle`). Use
+  `text-primary-text` for red *text/icons* and `text-on-primary` for text on a primary fill.
+- **Status**: `success`, `warning`, `error`, `info`, each with a `-subtle` background
+- **Shadows**: `shadow-xs` to `shadow-xl`, `shadow-primary`
 
-### Background Colors
-- **Primary Background**: `--bg-primary: #f6f6f6` (Light gray, main app background)
-- **Secondary Background**: `--bg-secondary: #eee` (Medium gray, elevated surfaces)
-- **Card Background**: `--bg-card: #ffffff` (Pure white for content cards)
-- **Hover State**: `--bg-hover: #f3f3f3` (Subtle hover feedback)
-
-### Text Colors
-- **Primary Text**: `--text-primary: #1c1c1c` (Nearly black, main content)
-- **Secondary Text**: `--text-secondary: #828383` (Gray, supporting text)
-
-### Border & Dividers
-- **Border**: `--border-color: #e5e5e5` (Subtle borders and dividers)
-
-### Dark Mode
-Dark mode variants exist for all colors. The system automatically applies them when `.dark` class is present.
-
-**Color Usage Rules**:
-- Never hardcode colors - always use CSS variables
-- Use accent red sparingly for emphasis and importance
-- Gradients should always use `linear-gradient(to right, var(--accent-red), var(--accent-red-light))`
-- For subtle accent hints, use `color-mix(in srgb, var(--accent-red) 10%, transparent)`
+Use red for: active navigation, primary actions, important highlights, brand elements (logo, AI Tutor),
+mastered/completed states. Use it sparingly. Gradients: `bg-linear-to-r from-primary to-primary-hover`.
+Subtle hints: `bg-primary-subtle`.
 
 ---
 
 ## Typography
 
 ### Font Families
-The app uses three primary font families:
+Tokens: `font-display` (Plus Jakarta Sans, headings), `font-ui` (Work Sans, body/labels), `font-cjk`
+(Noto Sans JP, Japanese text), `font-mono`.
 
-1. **Plus Jakarta Sans** (Bold/SemiBold): Headings and important UI elements
-   - Example: `font-['Plus_Jakarta_Sans:Bold',sans-serif]`
-   - Use for: Page titles, section headers, emphasis
-
-2. **Work Sans** (Regular/Medium/SemiBold): Body text and UI labels
-   - Example: `font-['Work_Sans:Medium',sans-serif]`
-   - Use for: Buttons, labels, supporting text
-
-3. **Noto Sans JP** (Regular/Medium/Bold): All Japanese text
-   - Example: `font-['Noto_Sans_JP:Bold',sans-serif]`
-   - Use for: Japanese characters, hiragana, katakana, kanji
-   - **CRITICAL**: Always include Japanese fonts when displaying Japanese characters
+- **CRITICAL**: Japanese characters (hiragana, katakana, kanji) always use `font-cjk` or `font-display`.
+- `h1`-`h6` and `p` have no default size/margin/color: always set explicit classes.
 
 ### Font Size Scale (Responsive)
 - **Mobile**: text-2xl (h1), text-xl (h2), text-base (body)
@@ -66,7 +38,7 @@ The app uses three primary font families:
 - **Desktop**: text-4xl (h1), text-2xl+ (h2), text-lg (body)
 
 **Typography Rules**:
-- Always pair English and Japanese fonts: `font-['Work_Sans:Medium','Noto_Sans_JP:Medium',sans-serif]`
+- Mixed text: `font-ui` already falls back to Noto Sans JP
 - Japanese text should be larger than Latin text for readability
 - Use font-bold (700) for primary Japanese characters
 - Romaji (romanized Japanese) should be smaller and secondary in color
@@ -83,15 +55,15 @@ The app uses three primary font families:
 ### Navigation Structure
 
 #### Desktop (lg+)
-- **Sidebar**: Fixed left, 200px (tablet) to 256px (desktop) wide
+- **Sidebar**: Fixed left, 5rem collapsed to 16rem expanded; width is the CSS variable `--sidebar-w` set in `Layout`
 - **Top Bar**: Fixed, contains search, notifications, profile
 - **Main Content**: Left margin of sidebar width, top margin for header
 
 #### Mobile (< md)
 - **Top Bar**: Logo center, essential controls (notifications, profile)
-- **Bottom Navigation**: Fixed, 5 items centered
-  - Order: Home, Flashcards, AI (emphasized), Alphabet (menu), User
-  - AI Chat is elevated with gradient background and larger icon
+- **Bottom Navigation**: Fixed, 5 items: Home, Diary, AI Tutor (emphasized), Study, Profile
+  - "Study" opens `StudySheet` (Vocabulary, Kana, Kanji, Flashcards)
+  - AI Tutor is elevated with a primary gradient and larger icon
 - **Main Content**: Full width with bottom padding for nav bar
 
 ### Container & Content Spacing
@@ -124,91 +96,26 @@ The app uses three primary font families:
 
 ## Components
 
-### Buttons
+Component styles are in-house classes defined in `index.css` (`@layer components`); daisyUI is not used.
 
-#### Primary Button (Accent Red)
-```tsx
-<button className="px-6 py-3 rounded-xl text-white hover:shadow-lg transition-all"
-  style={{ background: 'linear-gradient(to right, var(--accent-red), var(--accent-red-light))' }}>
-  Action Text
-</button>
-```
-- Use for: Primary actions, CTAs, important flows
+- **Buttons**: `.btn` + `.btn-primary` (main action), `.btn-secondary` (supporting/cancel), `.btn-ghost`;
+  sizes `.btn-sm` / `.btn-lg`; round `.btn-circle`. Disabled styling is automatic.
+- **Icon button**: `.icon-btn` (44px minimum target)
+- **Cards**: `.card`; add `.card-interactive` for hover feedback on clickable cards
+- **Chips / badges**: `.chip` / `.chip-active` for filters; `.badge` with `-neutral|primary|success|warning|error|info`
+  (sizes `-sm`, `-lg`) for status
+- **Inputs**: `.field` on `input`, `select`, `textarea`
+- **State panels**: `.state-panel` for loading/empty, `.state-panel-error` for errors (with a "Try again"
+  `.btn`); `.spinner` / `.spinner-sm` for loading
+- **Page header**: `<PageHeader title jp description actions />`
 
-#### Secondary Button
-```tsx
-<button className="px-6 py-3 rounded-xl transition-colors"
-  style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
-  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
-  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'}>
-  Action Text
-</button>
-```
-- Use for: Secondary actions, cancel buttons, supporting actions
-
-#### Icon Button
-```tsx
-<button className="p-3 rounded-xl transition-colors"
-  style={{ backgroundColor: 'var(--bg-secondary)' }}>
-  <Icon className="size-5" />
-</button>
-```
-- Use for: Toolbar actions, quick actions, icon-only interactions
-
-### Cards
-
-#### Standard Card
-```tsx
-<div className="rounded-xl md:rounded-2xl p-4 md:p-6 lg:p-8 shadow-sm"
-  style={{ backgroundColor: 'var(--bg-card)' }}>
-  {/* Content */}
-</div>
-```
-
-#### Interactive Card (Hover)
-```tsx
-<div className="rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-  style={{ backgroundColor: 'var(--bg-card)' }}>
-  {/* Content */}
-</div>
-```
-
-### Navigation Links
-
-#### Sidebar Link (Active State)
-```tsx
-<Link className={`flex gap-2 items-center px-3 py-2 rounded-xl ${isActive ? 'shadow-sm' : ''}`}
-  style={{ backgroundColor: isActive ? 'var(--bg-card)' : 'transparent' }}>
-  <Icon className="size-5" style={{ color: isActive ? 'var(--accent-red)' : 'var(--text-primary)' }} />
-  <span style={{ color: isActive ? 'var(--accent-red)' : 'var(--text-primary)' }}>Label</span>
+```jsx
+<button className="btn btn-primary">Action</button>
+<div className="card card-interactive">{/* Content */}</div>
+<input className="field" placeholder="Search anything" />
+<Link className={`flex items-center gap-2 rounded-xl px-3 py-2 ${isActive ? 'bg-surface text-primary-text shadow-sm' : 'text-text-primary'}`}>
+  <Icon className="size-5" /> Label
 </Link>
-```
-
-### Input Fields
-
-#### Search Bar
-```tsx
-<div className="flex items-center gap-3 px-4 py-3 rounded-xl"
-  style={{ backgroundColor: 'var(--bg-card)' }}>
-  <Search className="size-5" style={{ color: 'var(--text-secondary)' }} />
-  <input
-    type="text"
-    placeholder="Search anything"
-    className="flex-1 bg-transparent outline-none"
-    style={{ color: 'var(--text-primary)' }}
-  />
-</div>
-```
-
-### Toggle Switches
-```tsx
-<button
-  className="relative w-12 h-6 rounded-full transition-colors"
-  style={{ backgroundColor: isOn ? 'var(--accent-red)' : '#d1d5db' }}>
-  <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${
-    isOn ? 'translate-x-6' : 'translate-x-0'
-  }`} />
-</button>
 ```
 
 ---
@@ -219,6 +126,7 @@ The app uses three primary font families:
 - **Standard**: `transition-colors` or `transition-all` (200-300ms)
 - **Hover states**: Always provide visual feedback
 - **Shadows**: `hover:shadow-md` or `hover:shadow-lg`
+- Focus rings and reduced-motion are handled globally; do not re-implement them
 - **Scale**: Subtle scale on click for buttons
 
 ### Interactive States
@@ -238,7 +146,7 @@ The app uses three primary font families:
 ## Responsive Design Patterns
 
 ### Grid Layouts
-```tsx
+```jsx
 // 1 column mobile, 2 tablet, 4 desktop
 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
 
@@ -253,7 +161,7 @@ The app uses three primary font families:
 ```
 
 ### Text Sizing
-```tsx
+```jsx
 // Responsive headings
 <h1 className="text-2xl md:text-3xl lg:text-4xl">
 
@@ -265,7 +173,7 @@ The app uses three primary font families:
 ```
 
 ### Visibility Control
-```tsx
+```jsx
 // Hide on mobile, show on desktop
 <div className="hidden lg:block">
 
@@ -316,7 +224,7 @@ The AI Chat feature is highlighted throughout the app:
 ### Bottom Navigation (Mobile)
 - **5 items**: Home, Flashcards, AI (center), Alphabet (dropdown), User
 - **Center emphasis**: AI Chat is raised and colorful
-- **Safe area support**: Uses `safe-area-bottom` class for notch support
+- **Safe area support**: `env(safe-area-inset-bottom)` offset for notches
 - **Backdrop blur**: `backdrop-blur-xl` with semi-transparent background
 
 ### Search Bar
@@ -334,12 +242,12 @@ The AI Chat feature is highlighted throughout the app:
 - **Bottom nav icons**: size-7 for center (AI), size-5 for others
 
 ### Safe Areas
-- Apply `safe-area-bottom` class to bottom navigation
+- Bottom navigation offsets itself with `env(safe-area-inset-bottom)`
 - Account for notches and home indicators on mobile devices
 
 ### Color Contrast
 - All text meets WCAG AA standards
-- Primary text on white: #1c1c1c on #ffffff
+- Use `text-primary-text` (not `text-primary`) for red text; tokens are tuned for contrast in both modes
 - Accent red used intentionally for visibility
 
 ### Loading & Empty States
@@ -351,42 +259,20 @@ The AI Chat feature is highlighted throughout the app:
 
 ## Code Organization
 
-### File Structure
-```
-src/
-  app/
-    components/
-      Layout.tsx          # Main layout with sidebar/bottom nav
-      BottomNav.tsx       # Mobile bottom navigation
-      [Feature]/*.tsx     # Feature-specific components
-    pages/
-      Home.tsx            # Dashboard
-      Kana.tsx            # Hiragana/Katakana
-      Kanji.tsx           # Kanji learning
-      Vocabulary.tsx      # Vocabulary lists
-      Flashcards.tsx      # Flashcard practice
-      AIChat.tsx          # AI conversation tutor
-      Settings.tsx        # App settings
-    contexts/
-      ThemeContext.tsx    # Dark mode toggle
-  styles/
-    globals.css           # Color variables, utilities
-    theme.css             # Tailwind theme configuration
-    fonts.css             # Font imports
-```
+Pages in `src/pages/*.jsx`, shared components in `src/components/*.jsx` (default-exported function
+components), contexts in `src/contexts/`, and all global styling in `src/index.css`.
 
-### Component Patterns
 - Extract repeated components into `/components`
-- Use inline styles for CSS variable references
+- Style with token classes; no inline `style={{}}` for colors
+- No `!important` or `!` modifier; no element selectors outside `@layer base`
 - Keep responsive breakpoints consistent (md, lg)
-- Prefer composition over prop drilling
 
 ---
 
 ## Don'ts
 
 ❌ **Never**:
-- Hardcode colors - always use CSS variables
+- Hardcode colors or use `gray-*`/`red-*`/`text-white` - always use token classes
 - Mix font families incorrectly (missing Japanese fonts)
 - Forget responsive breakpoints for layout changes
 - Use inconsistent border radii
