@@ -15,7 +15,10 @@ import {
 
 function LoginPage() {
   const navigate = useNavigate()
-  const { signInWithEmail, signUpWithEmail, startOAuth, clearError, isLoading, error, user } = useAuthStore()
+  const { signInWithEmail, signUpWithEmail, startOAuth, clearError, clearNotice, isLoading, error, user, notice } = useAuthStore()
+  // Captured once: the store notice is cleared on unmount (incl. StrictMode's simulated one).
+  const [accountDeleted] = useState(notice === 'account_deleted')
+  useEffect(() => clearNotice, [clearNotice])
   const [oauthPending, setOauthPending] = useState(false)
   const [oauthError, setOauthError] = useState('')
   const oauthStarted = useRef(false)
@@ -154,6 +157,8 @@ function LoginPage() {
         <img src="/android-chrome-192x192.png" alt="JapanApp" width="56" height="56" className="mx-auto h-14 w-14 rounded-xl" />
         <h1 className="mt-4 text-center font-display text-2xl font-bold text-text-primary">{isSignup ? 'Create your account' : 'Welcome back'}</h1>
         <p className="mt-2 text-center text-sm text-text-muted">{isSignup ? 'Start learning Japanese today' : 'Log in to pick up where you left off'}</p>
+
+        {accountDeleted && <p role="status" className="mt-4 text-center text-sm text-text-secondary">Your account has been deleted.</p>}
 
         <form className="mt-7 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
           <div className="flex flex-col">

@@ -1,4 +1,6 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { isDeleteConfirmationValid, requiresPassword } from '../utils/accountDeletion'
 import PageHeader from '../components/PageHeader'
 import useCooldown from '../hooks/useCooldown'
 import { useTheme } from '../contexts/useTheme'
@@ -128,6 +130,193 @@ function ChangePasswordSection() {
   )
 }
 
+function DeleteAccountSection() {
+  const navigate = useNavigate()
+  const user = useAuthStore((state) => state.user)
+  const deleteAccount = useAuthStore((state) => state.deleteAccount)
+  const dialogRef = useRef(null)
+  const triggerRef = useRef(null)
+  const cancelRef = useRef(null)
+  const confirmInputRef = useRef(null)
+  const passwordInputRef = useRef(null)
+  const submitting = useRef(false)
+  const [step, setStep] = useState(0) // 0 closed, 1 warning, 2 confirm
+  const [confirmation, setConfirmation] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordRequired, setPasswordRequired] = useState(() => requiresPassword(user))
+  const [passwordError, setPasswordError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [pending, setPending] = useState(false)
+  const { remaining, start: startCooldown } = useCooldown()
+  const titleId = useId()
+  const descId = useId()
+  const confirmId = useId()
+  const passwordId = useId()
+  const passwordErrorId = useId()
+
+  const resetState = () => {
+    setStep(0)
+    setConfirmation('')
+    setPassword('')
+    setPasswordError('')
+    setFormError('')
+  }
+
+  // Native modal dialog: focus trap, Escape and inert background come from the browser.
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (step > 0 && !dialog.open) dialog.showModal()
+    if (step === 0 && dialog.open) dialog.close()
+    if (step === 1) cancelRef.current?.focus()
+    if (step === 2) confirmInputRef.current?.focus()
+  }, [step])
+
+  const close = () => {
+    if (submitting.current) return
+    resetState()
+    triggerRef.current?.focus()
+  }
+
+  // Fires for every close, including native ones (Escape, form method=dialog).
+  const onClose = () => {
+    if (submitting.current) {
+      // Closed mid-request: keep the modal usable until the request settles.
+      dialogRef.current?.showModal()
+      return
+    }
+    resetState()
+    triggerRef.current?.focus()
+  }
+
+  const valid = isDeleteConfirmationValid(confirmation) && (!passwordRequired || password.length > 0)
+
+  const showPasswordError = (message, clear) => {
+    setPasswordRequired(true)
+    setPasswordError(message)
+    if (clear) setPassword('')
+    setTimeout(() => passwordInputRef.current?.focus(), 0)
+  }
+
+  const onSubmit = async (event) => {
+    event.preventDefault()
+    if (submitting.current || remaining > 0 || !valid) return
+    submitting.current = true
+    setPending(true)
+    setFormError('')
+    setPasswordError('')
+    try {
+      await deleteAccount({ password: passwordRequired ? password : undefined, confirmation })
+      resetState()
+      navigate('/login', { replace: true })
+    } catch (error) {
+      if (error?.code === 'invalid_current_password') {
+        showPasswordError(error.message || 'Password is incorrect.', true)
+      } else if (error?.code === 'password_required') {
+        showPasswordError('Enter your password to confirm.', false)
+      } else if (error?.code === 'rate_limited') {
+        startCooldown(error.retryAfter)
+        setFormError('Too many attempts. Please wait before trying again.')
+      } else {
+        setFormError(error?.message || 'Could not delete your account. Please try again.')
+      }
+    } finally {
+      submitting.current = false
+      setPending(false)
+    }
+  }
+
+  return (
+    <section className="card border-error">
+      <h2 className="font-display text-lg font-bold text-error">Danger zone</h2>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-text-secondary">Permanently delete your account and all of its data.</p>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setStep(1)}
+          className="btn btn-danger-outline"
+        >
+          Delete account
+        </button>
+      </div>
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        onCancel={(event) => { event.preventDefault(); close() }}
+        onClose={onClose}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-surface p-6 text-text-primary shadow-xl backdrop:bg-black/60"
+      >
+        {step === 1 && (
+          <div>
+            <h2 id={titleId} className="mb-2 text-2xl font-bold">Delete your account?</h2>
+            <p id={descId} className="text-sm text-text-secondary">
+              This permanently and irreversibly deletes all of your data: favorites, diary entries, decks you created
+              and your progress. This cannot be undone.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button ref={cancelRef} type="button" onClick={close} className="btn btn-secondary">Cancel</button>
+              <button type="button" onClick={() => setStep(2)} className="btn btn-danger-outline">Continue</button>
+            </div>
+          </div>
+        )}
+        {step === 2 && (
+          <form onSubmit={onSubmit} noValidate>
+            <h2 id={titleId} className="mb-2 text-2xl font-bold">Confirm deletion</h2>
+            <p id={descId} className="text-sm text-text-secondary">This is your last chance. Your account will be deleted permanently.</p>
+            <div className="mt-4 flex flex-col gap-4">
+              <div className="flex flex-col">
+                <label htmlFor={confirmId} className="mb-2 text-sm font-medium text-text-secondary">Type DELETE to confirm</label>
+                <input
+                  id={confirmId}
+                  ref={confirmInputRef}
+                  type="text"
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  className="field"
+                />
+              </div>
+              {passwordRequired && (
+                <div className="flex flex-col">
+                  <label htmlFor={passwordId} className="mb-2 text-sm font-medium text-text-secondary">Password</label>
+                  <input
+                    id={passwordId}
+                    ref={passwordInputRef}
+                    type="password"
+                    value={password}
+                    onChange={(event) => { setPassword(event.target.value); setPasswordError('') }}
+                    autoComplete="current-password"
+                    aria-invalid={passwordError ? 'true' : 'false'}
+                    aria-describedby={passwordError ? passwordErrorId : undefined}
+                    className="field"
+                  />
+                  {passwordError && <p id={passwordErrorId} role="alert" className="mt-1 text-sm text-error">{passwordError}</p>}
+                </div>
+              )}
+              {formError && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{formError}</div>}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button type="button" onClick={close} disabled={pending} className="btn btn-secondary">Cancel</button>
+              <button
+                type="submit"
+                disabled={!valid || pending || remaining > 0}
+                className="btn btn-danger w-full sm:w-auto"
+              >
+                {remaining > 0 ? `Try again in ${remaining}s` : pending ? 'Deleting...' : 'Delete my account permanently'}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
+    </section>
+  )
+}
+
 export default function Settings() {
   const { dark, setDark } = useTheme()
   const labelId = useId()
@@ -173,6 +362,8 @@ export default function Settings() {
             {isLoading ? 'Signing out...' : 'Sign out'}
           </button>
         </section>
+
+        <DeleteAccountSection />
       </div>
     </div>
   )

@@ -11,6 +11,7 @@ export const API_ENDPOINTS = {
   AUTH_VERIFY_EMAIL: '/auth/verify-email',
   AUTH_OAUTH: '/auth/oauth', // GET /auth/oauth/{provider}
   AUTH_OAUTH_EXCHANGE: '/auth/oauth/exchange',
+  AUTH_DELETE_ACCOUNT: '/auth/account',
   DASHBOARD_SUMMARY: '/dashboard/summary',
   VOCABULARY_LIST: '/vocabulary/list',
   FLASHCARDS_DUE: '/flashcards/due',

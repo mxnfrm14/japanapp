@@ -29,6 +29,7 @@ export const useAuthStore = create((set, get) => ({
   isLoading: true,
   error: null,
   errorInfo: null,
+  notice: null,
   isRenewalPending: false,
   isRefreshing: false,
 
@@ -37,6 +38,7 @@ export const useAuthStore = create((set, get) => ({
   setIsLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
   clearError: () => set({ error: null, errorInfo: null }),
+  clearNotice: () => set({ notice: null }),
 
   initializeAuth: () => {
     // StrictMode and concurrent callers must share the same initialization.
@@ -78,7 +80,7 @@ export const useAuthStore = create((set, get) => ({
   },
 
   signInWithEmail: async ({ email, password }) => {
-    set({ isLoading: true, error: null, errorInfo: null })
+    set({ notice: null, isLoading: true, error: null, errorInfo: null })
     try {
       const { data } = await apiClient.post(API_ENDPOINTS.AUTH_LOGIN, { email, password }, { auth: false })
       if (!data?.session?.access_token) throw new Error('Login failed')
@@ -95,7 +97,7 @@ export const useAuthStore = create((set, get) => ({
   },
 
   signUpWithEmail: async ({ email, password }) => {
-    set({ isLoading: true, error: null, errorInfo: null })
+    set({ notice: null, isLoading: true, error: null, errorInfo: null })
     try {
       const { data } = await apiClient.post(API_ENDPOINTS.AUTH_SIGNUP, { email, password }, { auth: false })
       if (data?.confirmation_required) {
@@ -215,6 +217,15 @@ export const useAuthStore = create((set, get) => ({
     await apiClient.post(API_ENDPOINTS.AUTH_CHANGE_PASSWORD, {
       current_password: current, new_password: next,
     })
+    return { success: true }
+  },
+
+  deleteAccount: async ({ password, confirmation }) => {
+    const body = { confirmation }
+    if (password) body.password = password
+    await apiClient.delete(API_ENDPOINTS.AUTH_DELETE_ACCOUNT, { body: JSON.stringify(body) })
+    get().clearAuth()
+    set({ notice: 'account_deleted' })
     return { success: true }
   },
 

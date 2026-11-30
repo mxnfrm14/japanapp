@@ -71,7 +71,7 @@ Tailwind **v4, CSS-first**: there is no `tailwind.config.js` and **daisyUI is go
   in `@layer base`; `.dark` sits on `<html>` (set by `contexts/ThemeContext.jsx`, persisted in
   `localStorage.theme`) and `@custom-variant dark` follows it. Tokens switch on their own, so a `dark:`
   variant is only needed for non-token differences.
-- Component classes (in-house, `@layer components`): `.btn` (`-primary`, `-secondary`, `-ghost`, `-sm`, `-lg`,
+- Component classes (in-house, `@layer components`): `.btn` (`-primary`, `-secondary`, `-ghost`, `-danger`, `-danger-outline`, `-sm`, `-lg`,
   `-circle`), `.badge` (`-sm`, `-lg`, `-neutral|primary|success|warning|error|info`), `.card` /
   `.card-interactive`, `.chip` / `.chip-active`, `.icon-btn`, `.field` (input/select/textarea),
   `.state-panel` / `.state-panel-error`, `.spinner` / `.spinner-sm`.

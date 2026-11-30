@@ -216,6 +216,32 @@
     border-color: var(--color-primary-pressed);
   }
 
+  .btn-danger {
+    background-color: var(--color-error);
+    border-color: var(--color-error);
+    color: var(--color-text-inverse);
+  }
+
+  .btn-danger:hover:not(:disabled, [disabled]) {
+    background-color: color-mix(in srgb, var(--color-error) 85%, black);
+    border-color: color-mix(in srgb, var(--color-error) 85%, black);
+  }
+
+  .btn-danger:active:not(:disabled, [disabled]) {
+    background-color: color-mix(in srgb, var(--color-error) 70%, black);
+    border-color: color-mix(in srgb, var(--color-error) 70%, black);
+  }
+
+  .btn-danger-outline {
+    background-color: var(--color-surface);
+    border-color: var(--color-error);
+    color: var(--color-error);
+  }
+
+  .btn-danger-outline:hover:not(:disabled, [disabled]) {
+    background-color: var(--color-error-subtle);
+  }
+
   .btn-ghost {
     background-color: transparent;
     border-color: transparent;
