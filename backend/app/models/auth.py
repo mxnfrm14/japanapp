@@ -64,3 +64,9 @@ class ChangePasswordRequest(BaseModel):
     @classmethod
     def password_fits_bcrypt(cls, value: str) -> str:
         return _password_fits_bcrypt(value)
+
+
+class DeleteAccountRequest(BaseModel):
+    # Both checked in the service so that failures are normalized 400s with a `code`.
+    confirmation: str | None = None
+    password: str | None = None

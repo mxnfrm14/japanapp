@@ -47,6 +47,8 @@ BUCKETS: dict[str, list[RateLimitItem]] = {
         "auth_verify_email": "10/hour",
         # POST /auth/change-password: keyed by user id, only FAILED current-password checks count
         "auth_change_password": "5/hour",
+        # DELETE /auth/account: keyed by user id, only FAILED password checks count
+        "auth_delete_account": "5/hour",
         # GET /auth/oauth/{provider} and POST /auth/oauth/exchange share this one bucket (IP)
         "auth_oauth": "10/minute",
         # /ai/* and POST /diary/correct share one bucket per user id

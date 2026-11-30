@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from app.errors import ApiError
 from app.models.auth import (
 	ChangePasswordRequest,
+	DeleteAccountRequest,
 	ForgotPasswordRequest,
 	LoginRequest,
 	OAuthExchangeRequest,
@@ -25,6 +26,8 @@ from app.middleware.rate_limit import (
 from app.services.auth import (
 	build_oauth_authorize_url,
 	change_password,
+	check_account_deletion,
+	delete_account,
 	exchange_oauth_code,
 	login_with_email,
 	refresh_session,
@@ -85,6 +88,26 @@ def change_password_route(
 		if exc.code == "invalid_current_password":
 			record_failure("auth_change_password", key)
 		raise
+
+
+@router.delete("/account")
+def delete_account_route(
+	payload: DeleteAccountRequest,
+	request: Request,
+	user: dict = Depends(get_current_user),
+	authorization: str = Header(default=""),
+):
+	# Password oracle: 5/h per user, only failed password checks count
+	token = authorization.removeprefix("Bearer ").strip()  # already validated by get_current_user
+	key = user_key(request)
+	ensure_not_limited(("auth_delete_account", key))
+	try:
+		check_account_deletion(user, payload.confirmation, payload.password)
+	except ApiError as exc:
+		if exc.code == "invalid_current_password":
+			record_failure("auth_delete_account", key)
+		raise
+	return delete_account(token, user["id"])
 
 
 # Both OAuth routes share one per-IP bucket ("auth_oauth").
