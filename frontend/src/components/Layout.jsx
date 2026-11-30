@@ -122,10 +122,10 @@ export default function Layout({ children }) {
 
   return (
     <div
-      className={`size-full transition-all duration-300 ease-in-out md:pl-26 ${isSidebarExpanded ? 'lg:pl-70' : 'lg:pl-26'}`}
+      className={`size-full transition-[padding] duration-300 ease-in-out motion-reduce:transition-none [--sidebar-w:5rem] md:pl-[calc(var(--sidebar-w)+1.5rem)] ${isSidebarExpanded ? 'lg:[--sidebar-w:16rem]' : ''}`}
       style={{ '--mobile-nav-clearance': 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
     >
-      <TopNavBar isExpanded={isSidebarExpanded} />
+      <TopNavBar />
 
       <Sidebar isExpanded={isSidebarExpanded} toggleSidebar={() => setIsSidebarExpanded(!isSidebarExpanded)} />
 
@@ -140,14 +140,14 @@ export default function Layout({ children }) {
         {/* AI Chat Panel */}
         {showChatLayout && (
           <div className={`transition-all duration-300 shrink-0 relative ${isChatOpen ? 'w-3/8 opacity-100 block' : 'w-0 opacity-0 hidden'}`}>
-            <div className="sticky top-25 h-[calc(100vh-140px)] flex flex-col bg-bg rounded-2xl overflow-hidden border border-gray-300 dark:border-gray-600 shadow-sm">
-               <div className="flex justify-between items-center p-4 border-b border-gray-300 dark:border-gray-600 bg-bg">
+            <div className="sticky top-25 h-[calc(100dvh-140px)] flex flex-col bg-bg rounded-2xl overflow-hidden border border-border shadow-sm">
+               <div className="flex justify-between items-center p-4 border-b border-border bg-bg">
                   <div className="flex items-center gap-2">
-                     <SparkleIcon size={24} weight="fill" className="text-primary" />
+                     <SparkleIcon size={24} weight="fill" className="text-primary-text" />
                      <h2 className="text-lg font-bold">AI Tutor</h2>
                   </div>
-                  <button onClick={() => setIsChatOpen(false)} className="btn btn-ghost btn-circle hover:bg-primary hover:text-white">
-                     <X size={20} />
+                  <button type="button" onClick={() => setIsChatOpen(false)} aria-label="Close AI Tutor" title="Close AI Tutor" className="btn btn-ghost btn-circle hover:bg-primary hover:text-on-primary">
+                     <X size={20} aria-hidden="true" />
                   </button>
                </div>
                <div className="grow overflow-hidden flex flex-col w-full">
@@ -174,7 +174,7 @@ export default function Layout({ children }) {
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={handleSelectionAsk}
-            className="max-w-[320px] rounded-full border border-primary/20 bg-bg-card px-4 py-2 text-sm font-medium text-primary shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-primary hover:text-white"
+            className="max-w-xs rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-primary-text shadow-lg transition motion-reduce:transition-none hover:-translate-y-0.5 hover:bg-primary hover:text-on-primary"
           >
             Ask AI about selection
           </button>
@@ -183,10 +183,13 @@ export default function Layout({ children }) {
 
       {/* Floating button to open chat */}
       {showChatLayout && !isChatOpen && (
-         <button 
+         <button
+           type="button"
            onClick={() => setIsChatOpen(true)}
-           className="fixed right-8 bottom-8 btn btn-primary btn-circle btn-lg text-white shadow-lg z-50 transition-transform hover:scale-110">
-           <SparkleIcon size={32} weight="fill" />
+           aria-label="Open AI Tutor"
+           title="Open AI Tutor"
+           className="fixed right-8 bottom-8 btn btn-primary btn-circle btn-lg text-on-primary shadow-lg z-50 transition-transform motion-reduce:transition-none hover:scale-110">
+           <SparkleIcon size={32} weight="fill" aria-hidden="true" />
          </button>
       )}
 

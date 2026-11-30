@@ -1,9 +1,10 @@
 import SearchField from './SearchField'
 
-export default function TopNavBar({ isExpanded = true }) {
+// Offset = sidebar width (--sidebar-w, set in Layout) + 12px sidebar inset + 12px gap.
+export default function TopNavBar() {
   return (
     <div
-      className={`fixed top-0 right-0 z-50 hidden bg-transparent transition-all duration-300 ease-in-out md:block md:left-[104px] ${isExpanded ? 'lg:left-[280px]' : 'lg:left-[104px]'}`}
+      className="fixed top-0 right-0 z-50 hidden bg-transparent transition-[left] duration-300 ease-in-out motion-reduce:transition-none md:left-[calc(var(--sidebar-w)+1.5rem)] md:block"
     >
       {/* Keep the fade on the background so it cannot clip the search results. */}
       <div

@@ -43,7 +43,7 @@ export default function SessionExpiryDialog() {
       onCancel={(event) => { event.preventDefault(); void signOut() }}
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-surface p-6 text-text-primary shadow-xl backdrop:bg-black/60"
     >
-      <h2 id="session-expired-title" className="mt-0 text-2xl font-bold">Session expired</h2>
+      <h2 id="session-expired-title" className="mb-2 text-2xl font-bold">Session expired</h2>
       <p id="session-expired-description" className="text-sm text-text-secondary">
         Would you like to extend your session and continue where you left off?
       </p>
@@ -52,11 +52,11 @@ export default function SessionExpiryDialog() {
           type="button"
           onClick={extendSession}
           disabled={isRefreshing}
-          className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:bg-primary-hover disabled:cursor-wait disabled:opacity-50"
+          className="btn btn-primary"
         >
           {isRefreshing ? 'Extending session...' : 'Extend session'}
         </button>
-        <button type="button" onClick={() => signOut()} className="rounded-md border border-border px-4 py-2 font-medium hover:bg-hover">
+        <button type="button" onClick={() => signOut()} className="btn btn-secondary">
           Sign out
         </button>
       </div>
