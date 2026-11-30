@@ -26,7 +26,7 @@ export default function SegmentedControl({ options, value, onChange, ariaLabel, 
               onChange={() => onChange(option.value)}
               className="peer sr-only"
             />
-            <span className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold transition-colors duration-250 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary motion-reduce:transition-none ${option.value === value ? 'text-white' : 'text-text-secondary hover:text-text-primary'}`}>
+            <span className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl px-2 py-2 text-center text-sm font-semibold transition-colors duration-250 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary motion-reduce:transition-none ${option.value === value ? 'text-on-primary' : 'text-text-secondary hover:text-text-primary'}`}>
               {option.label}
             </span>
           </label>

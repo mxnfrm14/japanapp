@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useFetchKana } from '../hooks/useApi'
 import SegmentedControl from '../components/SegmentedControl'
+import PageHeader from '../components/PageHeader'
 
 const tabOptions = [
   { key: 'hiragana', label: 'Hiragana' ,jplabel: 'ひらがな' },
@@ -104,7 +105,7 @@ function KanaCard({ kana, empty = false }) {
   }
 
   return (
-    <div className="flex min-h-24 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-surface p-3 text-center shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-surface-raised dark:border-gray-700">
+    <div className="flex min-h-24 flex-col items-center justify-center rounded-2xl border border-border bg-surface p-3 text-center shadow-xs">
       <div className="font-cjk text-3xl leading-none text-text-primary md:text-4xl">{kana.character}</div>
       <div className="mt-2 text-xs font-medium uppercase tracking-[0.24em] text-text-muted">{kana.romaji}</div>
     </div>
@@ -135,9 +136,9 @@ function KanaMatrix({ rows, lookup, largeLayout = false }) {
 
 function KanaSection({ title, description, rows, columns = 5 }) {
   return (
-    <section className="rounded-3xl border border-gray-200 bg-bg-card p-5 shadow-sm dark:border-gray-700 md:p-6">
+    <section className="card md:p-6">
       <div className="mb-4">
-        <h2 className="font-display text-xl text-text-primary md:text-2xl">{title}</h2>
+        <h2 className="font-display text-xl font-bold leading-snug text-text-primary md:text-2xl">{title}</h2>
         {description ? <p className="mt-1 text-sm text-text-secondary">{description}</p> : null}
       </div>
 
@@ -159,7 +160,7 @@ export default function Kana() {
 
   // Each syllabary is cached under its own key, so flipping tabs — or leaving the
   // page and coming back — reuses the already-fetched rows.
-  const { data, isPending, isError, error } = useFetchKana(activeTab)
+  const { data, isPending, isError, error, refetch } = useFetchKana(activeTab)
 
   const kanaRows = useMemo(() => data ?? [], [data])
 
@@ -179,18 +180,13 @@ export default function Kana() {
 
   return (
     <div className="mx-auto max-w-7xl">
+      <PageHeader
+        title="Kana"
+        jp="仮名"
+        description="Learn the Japanese syllabaries: Hiragana and Katakana."
+        className="mb-4"
+      />
       <div className="mb-6 flex flex-col gap-4">
-        <header>
-          <div>
-          <h1 className="font-display text-3xl font-bold text-text-primary">
-            Kana <span className="font-cjk text-2xl text-text-secondary">仮名</span>
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Learn the Japanese syllabaries: Hiragana and Katakana.
-          </p>
-        </div>
-        </header>
-
         <SegmentedControl
           options={tabOptions.map((tab) => ({
             value: tab.key,
@@ -206,24 +202,26 @@ export default function Kana() {
           value={activeTab}
           onChange={setActiveTab}
           ariaLabel="Syllabary"
-          className="w-full md:max-w-md"
+          className="w-full md:max-w-3xl"
         />
       </div>
 
       {isPending ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
+        <div role="status" className="state-panel">
+          <span className="spinner" aria-hidden="true" />
           Loading {activeTab}...
         </div>
       ) : isError ? (
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-700 shadow-sm dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          {error instanceof Error ? error.message : 'Failed to load kana'}
+        <div role="alert" className="state-panel state-panel-error">
+          <p>{error instanceof Error ? error.message : 'Failed to load kana'}</p>
+          <button type="button" onClick={() => refetch()} className="btn btn-secondary btn-sm">Try again</button>
         </div>
       ) : (
         <div className="space-y-6">
-          <section className="rounded-3xl border border-gray-200 bg-bg-card p-5 shadow-sm dark:border-gray-700 md:p-6">
+          <section className="card md:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-display text-xl text-text-primary md:text-2xl">{activeTab === 'hiragana' ? 'ひらがな (Hiragana)' : 'カタカナ (Katakana)'}</h2>
+                <h2 className="font-display text-xl font-bold leading-snug text-text-primary md:text-2xl">{activeTab === 'hiragana' ? 'ひらがな (Hiragana)' : 'カタカナ (Katakana)'}</h2>
                 <p className="mt-1 text-sm text-text-secondary">
                   {activeTab === 'hiragana' ? 'ひらがな' : 'カタカナ'} in the classic Japanese reading order.
                 </p>
@@ -242,9 +240,9 @@ export default function Kana() {
               columns={3}
             />
 
-            <section className="rounded-3xl border border-gray-200 bg-bg-card p-5 shadow-sm dark:border-gray-700 md:p-6">
+            <section className="card md:p-6">
               <div className="mb-5">
-                <h2 className="font-display text-xl text-text-primary md:text-2xl">Dakuten & Handakuten</h2>
+                <h2 className="font-display text-xl font-bold leading-snug text-text-primary md:text-2xl">Dakuten & Handakuten</h2>
                 <p className="mt-1 text-sm text-text-secondary">
                   The voiced and semi-voiced kana groups: G, Z, D, B, and P.
                 </p>
@@ -254,7 +252,7 @@ export default function Kana() {
                 {dakutenRows.length > 0 ? (
                   <div>
                     <div className="mb-3 flex items-center gap-2">
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-primary">
+                      <span className="rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-primary-text">
                         Dakuten
                       </span>
                       <span className="text-sm text-text-secondary">G, Z, D, B</span>
@@ -271,7 +269,7 @@ export default function Kana() {
                 {handakutenRows.length > 0 ? (
                   <div>
                     <div className="mb-3 flex items-center gap-2">
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-primary">
+                      <span className="rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-primary-text">
                         Handakuten
                       </span>
                       <span className="text-sm text-text-secondary">P</span>
