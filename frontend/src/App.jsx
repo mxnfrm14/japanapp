@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import './App.css'
 import { useAuthStore } from './stores/authStore'
 import LoginPage from './pages/LoginPage'
 import Home from './pages/Home'
@@ -23,7 +22,12 @@ function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuthStore()
 
   if (isLoading) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>
+    return (
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 text-text-secondary">
+        <span className="spinner" aria-hidden="true" />
+        <span>Loading...</span>
+      </div>
+    )
   }
 
   if (!user) {
