@@ -19,12 +19,13 @@ function LoginPage() {
     const result = await action({ email, password })
 
     if (!result.error) {
-      if (mode === 'signin') {
+      if (mode === 'signin' || result.signedIn) {
         navigate('/')
         return
       }
 
-      setMessage('Sign-up successful. Check your email for a confirmation link if required.')
+      setMode('signin')
+      setMessage('Account created. Please sign in.')
     }
   }
 
