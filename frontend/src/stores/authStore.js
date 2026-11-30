@@ -81,8 +81,21 @@ export const useAuthStore = create((set, get) => ({
       if (data?.session?.access_token) {
         const session = saveSession(data.session)
         set({ user: data.user, session })
+        return { error: null, signedIn: true }
       }
-      return { error: null, data }
+
+      // Signup returns no session: log in right away with the same credentials.
+      try {
+        const { data: login } = await apiClient.post('/auth/login', { email, password }, { auth: false })
+        if (login?.session?.access_token) {
+          const session = saveSession(login.session)
+          set({ user: login.user, session })
+          return { error: null, signedIn: true }
+        }
+      } catch {
+        // Account exists; the user can sign in manually.
+      }
+      return { error: null, signedIn: false }
     } catch (error) {
       set({ error: error.message || 'Sign-up failed' })
       return { error }

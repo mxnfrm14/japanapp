@@ -236,3 +236,64 @@ test('signing out during refresh cannot restore the session', async () => {
   assert.equal(auth().user, null)
   assert.equal(storage.size, 0)
 })
+
+test('signup without a session logs in automatically', async () => {
+  const paths = []
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.headers.Authorization, undefined)
+    paths.push(url.split('/').slice(-2).join('/'))
+    if (url.endsWith('/auth/signup')) return json({ session: null, user })
+    assert.deepEqual(JSON.parse(options.body), { email: user.email, password: 'secret12' })
+    return json(renewed)
+  })
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.deepEqual(result, { error: null, signedIn: true })
+  assert.deepEqual(paths, ['auth/signup', 'auth/login'])
+  assert.equal(localStorage.getItem('authToken'), newToken)
+  assert.equal(localStorage.getItem('authRefreshToken'), 'rotated-refresh')
+  assert.deepEqual(auth().user, user)
+  assert.equal(auth().error, null)
+})
+
+test('signup followed by a failing login reports signedIn false without error', async () => {
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.headers.Authorization, undefined)
+    return url.endsWith('/auth/signup') ? json({ session: null, user }) : json({ detail: 'nope' }, 401)
+  })
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.deepEqual(result, { error: null, signedIn: false })
+  assert.equal(storage.size, 0)
+  assert.equal(auth().error, null)
+  assert.equal(auth().user, null)
+  assert.equal(auth().isRenewalPending, false)
+})
+
+test('signup returning a session skips the login call', async () => {
+  let calls = 0
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    calls++
+    assert.equal(url.endsWith('/auth/signup'), true)
+    assert.equal(options.headers.Authorization, undefined)
+    return json(renewed)
+  })
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.deepEqual(result, { error: null, signedIn: true })
+  assert.equal(calls, 1)
+  assert.equal(localStorage.getItem('authToken'), newToken)
+})
+
+test('signup rejected with 422 returns the error and never calls login', async () => {
+  let calls = 0
+  mock.method(globalThis, 'fetch', async (url) => {
+    calls++
+    assert.equal(url.endsWith('/auth/signup'), true)
+    return json({ detail: 'User already registered' }, 422)
+  })
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.equal(result.error.message, 'User already registered')
+  assert.equal(result.signedIn, undefined)
+  assert.equal(calls, 1)
+  assert.equal(localStorage.getItem('authToken'), null)
+  assert.equal(auth().error, 'User already registered')
+  assert.equal(auth().user, null)
+})
