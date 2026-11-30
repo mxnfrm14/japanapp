@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 import logging
 
 from app.config import settings
+from app.errors import register_exception_handlers
 from app.routes.ai import ai_router
 from app.routes.auth import router as auth_router
 from app.routes.diary import diary_router
@@ -27,6 +28,8 @@ app = FastAPI(
     version="0.1.0",
     debug=settings.debug,
 )
+
+register_exception_handlers(app)
 
 app.include_router(auth_router)
 app.include_router(ai_router)

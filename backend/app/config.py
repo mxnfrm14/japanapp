@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     debug: bool = False
     jwt_secret: str
     
+    # Public URL of the frontend, without trailing slash (used for e-mail redirect_to links)
+    frontend_url: str = "http://localhost:5173"
+
     # CORS Configuration
     cors_origins: List[str] = ["http://localhost:5173", "http://localhost:3000"]
     

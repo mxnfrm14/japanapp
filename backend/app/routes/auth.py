@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter, Depends
 
-from app.models.auth import LoginRequest, RefreshRequest, SignUpRequest
+from app.models.auth import LoginRequest, RefreshRequest, SignUpRequest, VerifyEmailRequest
 from app.dependencies.auth import get_current_user
-from app.services.auth import login_with_email, refresh_session, signup_with_email
+from app.services.auth import login_with_email, refresh_session, signup_with_email, verify_email_token
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -18,6 +18,11 @@ def login(payload: LoginRequest):
 @router.post("/signup")
 def signup(payload: SignUpRequest):
 	return signup_with_email(payload.email, payload.password)
+
+
+@router.post("/verify-email")
+def verify_email(payload: VerifyEmailRequest):
+	return verify_email_token(payload.token_hash)
 
 
 @router.get("/me")
