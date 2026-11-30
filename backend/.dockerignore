@@ -1,9 +1,14 @@
 .env
 .env.*
-!.env.example
 .venv
 __pycache__
 *.pyc
 .pytest_cache
 tests/
 .git
+test_*.py
+conftest.py
+*.md
+start.sh
+Dockerfile
+.dockerignore
