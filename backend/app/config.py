@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # Public URL of the frontend, without trailing slash (used for e-mail redirect_to links)
     frontend_url: str = "http://localhost:5173"
 
+    # OAuth (see 2026-11-30-oauth-google-backend-contract.md): comma-separated, exact-match allowlist
+    # of `redirect_to` URLs the frontend may ask Supabase to return to.
+    oauth_redirect_allowlist: str = (
+        "http://localhost:5173/auth/callback,https://sachi.maxence-fromentin.fr/auth/callback"
+    )
+
     # Rate limiting (see 2026-11-30-rate-limit-backend-contract.md)
     rate_limit_enabled: bool = True
     # memory:// is only correct with ONE worker; use redis://... (needs the `redis` package) otherwise
@@ -35,6 +41,10 @@ class Settings(BaseSettings):
     # CORS Configuration
     cors_origins: List[str] = ["http://localhost:5173", "http://localhost:3000"]
     
+    @property
+    def oauth_redirect_urls(self) -> List[str]:
+        return [url.strip() for url in self.oauth_redirect_allowlist.split(",") if url.strip()]
+
     class Config:
         env_file = ".env"
         case_sensitive = False

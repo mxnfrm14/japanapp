@@ -35,6 +35,12 @@ class VerifyEmailRequest(BaseModel):
     token_hash: str = Field(min_length=1)
 
 
+class OAuthExchangeRequest(BaseModel):
+    auth_code: str = Field(min_length=1)
+    # Length (43-128) is checked in the service so a bad verifier is a 400 oauth_exchange_failed.
+    code_verifier: str = Field(min_length=1)
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 

@@ -1,14 +1,16 @@
 """Auth service helpers for JapanApp FastAPI Backend."""
 
 import logging
+import re
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import HTTPException, status
 
 from app.config import settings
 from app.errors import ApiError, normalize_retry_after, raise_rate_limited
-from app.services.profile import fetch_profile
+from app.services.profile import ensure_profile, fetch_profile
 from app.services.services import supabase_auth_request
 
 logger = logging.getLogger(__name__)
@@ -299,6 +301,107 @@ def change_password(access_token: str, email: str, current_password: str, new_pa
 			raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
 		raise_for_supabase_error(update, unavailable_detail=PASSWORD_UNAVAILABLE)
 	return {"success": True}
+
+
+OAUTH_PROVIDERS = frozenset({"google"})
+CODE_CHALLENGE_RE = re.compile(r"[A-Za-z0-9_-]{43,128}")
+CODE_VERIFIER_RE = re.compile(r"[A-Za-z0-9._~-]{43,128}")
+OAUTH_FAILED_DETAIL = "OAuth sign-in failed. Please try again."
+OAUTH_UNAVAILABLE = "Sign-in unavailable"
+
+
+def build_oauth_authorize_url(provider: str, redirect_to: str, code_challenge: str) -> str:
+	"""Supabase authorize URL (PKCE, S256 only). Checks: provider, then redirect_to, then code_challenge."""
+	if provider not in OAUTH_PROVIDERS:
+		raise ApiError(status.HTTP_400_BAD_REQUEST, "Unsupported OAuth provider", "unsupported_provider")
+	if redirect_to not in settings.oauth_redirect_urls:
+		raise ApiError(status.HTTP_400_BAD_REQUEST, "Redirect URL not allowed", "invalid_redirect")
+	if not CODE_CHALLENGE_RE.fullmatch(code_challenge):
+		raise ApiError(status.HTTP_400_BAD_REQUEST, "Invalid code challenge", "invalid_code_challenge")
+
+	query = urlencode(
+		{
+			"provider": provider,
+			"redirect_to": redirect_to,
+			"code_challenge": code_challenge,
+			"code_challenge_method": "s256",
+		}
+	)
+	return f"{settings.supabase_url.rstrip('/')}/auth/v1/authorize?{query}"
+
+
+def _ensure_oauth_profile(user: dict[str, Any]) -> None:
+	"""Create the public.profile row when missing. Never fails the sign-in."""
+	user_id = user.get("id")
+	if not user_id:
+		return
+	meta = user.get("user_metadata") if isinstance(user.get("user_metadata"), dict) else {}
+	display_name = meta.get("full_name") or meta.get("name") or None
+	avatar_url = meta.get("avatar_url") or meta.get("picture") or None
+	try:
+		ensure_profile(user_id, display_name, avatar_url)
+	except Exception:
+		logger.exception("Could not create the profile row after OAuth sign-in")
+
+
+def _revoke_session(access_token: str | None) -> None:
+	"""Best effort: invalidate a session we decided not to hand out."""
+	if not access_token:
+		return
+	try:
+		supabase_auth_request("POST", "/auth/v1/logout", token=access_token)
+	except Exception:
+		logger.warning("Could not revoke the rejected OAuth session")
+
+
+def exchange_oauth_code(auth_code: str, code_verifier: str) -> dict[str, Any]:
+	"""PKCE exchange. Same `{session, user}` shape as login, without the provider's own tokens."""
+	failed = ApiError(status.HTTP_400_BAD_REQUEST, OAUTH_FAILED_DETAIL, "oauth_exchange_failed")
+	if not CODE_VERIFIER_RE.fullmatch(code_verifier):
+		raise failed
+
+	try:
+		response = supabase_auth_request(
+			"POST",
+			"/auth/v1/token?grant_type=pkce",
+			payload={"auth_code": auth_code, "code_verifier": code_verifier},
+		)
+	except httpx.RequestError:
+		raise _unavailable(OAUTH_UNAVAILABLE) from None
+
+	if response.status_code >= 400:
+		message, error_code = _error_fields(response)
+		if _is_rate_limited(response, error_code) or response.status_code >= 500:
+			raise_for_supabase_error(response, unavailable_detail=OAUTH_UNAVAILABLE)
+		# Supabase's text stays in the logs; the client only gets the generic message.
+		logger.warning(
+			"OAuth code exchange refused (status=%s, code=%s): %s", response.status_code, error_code, message
+		)
+		raise failed
+
+	session = response.json()
+	if not isinstance(session, dict) or not session.get("access_token"):
+		raise _unavailable(OAUTH_UNAVAILABLE)
+
+	user = session.get("user") if isinstance(session.get("user"), dict) else {}
+
+	# Identity linking (safest option): Supabase links a Google identity to an existing user with the
+	# same e-mail. We never hand out a session for an account that has (or had) a password identity.
+	app_metadata = user.get("app_metadata") if isinstance(user.get("app_metadata"), dict) else {}
+	providers = app_metadata.get("providers")
+	if isinstance(providers, list) and "email" in providers:
+		logger.warning("OAuth sign-in rejected: account %s already has an e-mail identity", user.get("id"))
+		_revoke_session(session.get("access_token"))
+		raise ApiError(
+			status.HTTP_400_BAD_REQUEST,
+			"An account with this email already exists. Sign in with your password.",
+			"oauth_exchange_failed",
+		)
+
+	session.pop("provider_token", None)
+	session.pop("provider_refresh_token", None)
+	_ensure_oauth_profile(user)
+	return {"session": session, "user": user or None}
 
 
 def get_authenticated_user(token: str) -> dict[str, Any]:

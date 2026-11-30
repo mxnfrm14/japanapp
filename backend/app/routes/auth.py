@@ -1,12 +1,13 @@
 """Auth routes for JapanApp FastAPI Backend"""
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 
 from app.errors import ApiError
 from app.models.auth import (
 	ChangePasswordRequest,
 	ForgotPasswordRequest,
 	LoginRequest,
+	OAuthExchangeRequest,
 	RefreshRequest,
 	ResetPasswordRequest,
 	SignUpRequest,
@@ -22,7 +23,9 @@ from app.middleware.rate_limit import (
 	user_key,
 )
 from app.services.auth import (
+	build_oauth_authorize_url,
 	change_password,
+	exchange_oauth_code,
 	login_with_email,
 	refresh_session,
 	request_password_reset,
@@ -82,6 +85,17 @@ def change_password_route(
 		if exc.code == "invalid_current_password":
 			record_failure("auth_change_password", key)
 		raise
+
+
+# Both OAuth routes share one per-IP bucket ("auth_oauth").
+@router.post("/oauth/exchange", dependencies=[Depends(ip_limit("auth_oauth"))])
+def oauth_exchange(payload: OAuthExchangeRequest):
+	return exchange_oauth_code(payload.auth_code, payload.code_verifier)
+
+
+@router.get("/oauth/{provider}", dependencies=[Depends(ip_limit("auth_oauth"))])
+def oauth_authorize(provider: str, redirect_to: str = Query(...), code_challenge: str = Query(...)):
+	return {"url": build_oauth_authorize_url(provider, redirect_to, code_challenge)}
 
 
 @router.get("/me")

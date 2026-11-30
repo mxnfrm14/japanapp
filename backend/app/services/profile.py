@@ -19,3 +19,15 @@ def fetch_profile(user_id: str) -> dict[str, Any] | None:
         row = cur.fetchone()
 
     return dict(row) if row else None
+
+
+def ensure_profile(user_id: str, display_name: str | None, avatar_url: str | None) -> None:
+    """Create the profile row if missing; never overwrite an existing one."""
+    query = """
+        INSERT INTO public.profile (id, display_name, avatar_url)
+        VALUES (%s, %s, %s)
+        ON CONFLICT (id) DO NOTHING
+    """
+
+    with get_db_cursor() as cur:
+        cur.execute(query, (user_id, display_name, avatar_url))
