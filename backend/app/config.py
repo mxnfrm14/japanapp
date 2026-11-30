@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # Public URL of the frontend, without trailing slash (used for e-mail redirect_to links)
     frontend_url: str = "http://localhost:5173"
 
+    # Rate limiting (see 2026-11-30-rate-limit-backend-contract.md)
+    rate_limit_enabled: bool = True
+    # memory:// is only correct with ONE worker; use redis://... (needs the `redis` package) otherwise
+    rate_limit_storage_uri: str = "memory://"
+    rate_limit_default: str = "120/minute"
+
     # CORS Configuration
     cors_origins: List[str] = ["http://localhost:5173", "http://localhost:3000"]
     

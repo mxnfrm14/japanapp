@@ -1,10 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 import logging
 
 from app.config import settings
 from app.errors import register_exception_handlers
+from app.middleware.rate_limit import limiter, slowapi_exceeded_handler
 from app.routes.ai import ai_router
 from app.routes.auth import router as auth_router
 from app.routes.diary import diary_router
@@ -30,6 +33,8 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, slowapi_exceeded_handler)
 
 app.include_router(auth_router)
 app.include_router(ai_router)
@@ -40,17 +45,22 @@ app.include_router(kanji_router)
 app.include_router(search_router)
 app.include_router(vocabulary_router)
 
-# Add CORS middleware
+# Default rate limit (120/min per IP). Added BEFORE CORS so that CORS stays outermost and 429s carry CORS headers.
+app.add_middleware(SlowAPIMiddleware)
+
+# Add CORS middleware (must stay the last one added = outermost)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 # Health check endpoint
 @app.get("/health")
+@limiter.exempt
 async def health_check():
     """Simple health check endpoint."""
     return JSONResponse(

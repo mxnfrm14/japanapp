@@ -5,6 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.dependencies.auth import get_current_user
+from app.middleware.rate_limit import user_limit
 from app.models.diary import (
 	CorrectionRequest,
 	CorrectionResponse,
@@ -83,7 +84,12 @@ def delete_diary_entry_route(entry_date: date, user: dict = Depends(get_current_
 		raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
-@diary_router.post("/correct", response_model=CorrectionResponse)
+# Shares the per-user "ai" bucket (20/min) with /ai/*
+@diary_router.post(
+	"/correct",
+	response_model=CorrectionResponse,
+	dependencies=[Depends(user_limit("ai", get_current_user))],
+)
 def correct_diary_entry_route(payload: CorrectionRequest, user: dict = Depends(get_current_user)):
 	"""Correct a diary entry via a structured, JSON-mode Mistral completion."""
 	try:
