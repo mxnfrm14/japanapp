@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeSlash } from '@phosphor-icons/react'
 import useCooldown from '../hooks/useCooldown'
 import { FEATURES } from '../utils/featureFlags'
 import { useAuthStore } from '../stores/authStore'
@@ -23,6 +24,7 @@ function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [touched, setTouched] = useState({})
   const [message, setMessage] = useState('')
   // One cooldown per action: a rate limit on one must not block the others.
@@ -69,10 +71,12 @@ function LoginPage() {
     setMessage('')
     setTouched({})
     setConfirm('')
+    setShowPassword(false)
   }
 
   const onSubmit = async (event) => {
     event.preventDefault()
+    setShowPassword(false)
     if (submitting.current || isLoading || remaining > 0) return
     setMessage('')
     setTouched({ email: true, password: true, confirm: true })
@@ -138,81 +142,77 @@ function LoginPage() {
     )
   }
 
+  const eyeLabel = showPassword ? 'Hide password' : 'Show password'
+  const pwType = showPassword ? 'text' : 'password'
+
   return (
     <div className="relative min-h-screen flex items-center justify-center overflow-hidden p-4 bg-bg">
       <div className="absolute rounded-full pointer-events-none w-[288px] h-[288px] top-[33%] left-[-96px] bg-secondary opacity-[0.15]" />
       <div className="absolute rounded-full pointer-events-none w-[256px] h-[256px] -top-[56px] right-[-64px] border border-primary opacity-[0.2]" />
 
-      <div className="w-full max-w-[980px] mx-auto flex justify-center">
-        <section className="w-full max-w-[540px] rounded-3xl border border-border shadow-lg bg-surface p-8">
-          {/* Mode Toggle */}
-          <div role="group" aria-label="Sign in or sign up" className="inline-flex rounded-xl bg-surface-raised p-1">
-            <button type="button" aria-pressed={mode === 'signin'} onClick={() => switchMode('signin')} className={`min-h-11 px-4 py-2 rounded-xl font-medium ${mode === 'signin' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary'}`}>Sign in</button>
-            <button type="button" aria-pressed={mode === 'signup'} onClick={() => switchMode('signup')} className={`min-h-11 px-4 py-2 rounded-xl font-medium ${mode === 'signup' ? 'bg-surface text-text-primary shadow-sm' : 'text-text-secondary'}`}>Sign up</button>
+      <section className="relative w-full max-w-md rounded-3xl border border-border shadow-lg bg-surface p-6 sm:p-8">
+        <img src="/android-chrome-192x192.png" alt="JapanApp" width="56" height="56" className="mx-auto h-14 w-14 rounded-xl" />
+        <h1 className="mt-4 text-center font-display text-2xl font-bold text-text-primary">{isSignup ? 'Create your account' : 'Welcome back'}</h1>
+        <p className="mt-2 text-center text-sm text-text-muted">{isSignup ? 'Start learning Japanese today' : 'Log in to pick up where you left off'}</p>
+
+        <form className="mt-7 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+          <div className="flex flex-col">
+            <label htmlFor="email" className="mb-2 text-sm font-medium text-text-secondary">Email</label>
+            <input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, email: true }))} aria-invalid={shown('email') ? 'true' : 'false'} aria-describedby={shown('email') ? 'email-error' : undefined} autoComplete="email" placeholder="Enter your email" className="field" />
+            {shown('email') && <p id="email-error" className="mt-1 text-sm text-error">{shown('email')}</p>}
           </div>
 
-          {/* Heading */}
-          <h2 className="font-display text-2xl font-bold mt-6 text-text-primary">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="mt-2 text-sm text-text-secondary">{mode === 'signin' ? 'Sign in to continue where you left off.' : 'Register with email and start exploring JapanApp.'}</p>
+          <div className="flex flex-col">
+            <label htmlFor="password" className="mb-2 text-sm font-medium text-text-secondary">Password</label>
+            <div className="relative">
+              <input id="password" type={pwType} value={password} onChange={(event) => setPassword(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, password: true }))} aria-invalid={shown('password') ? 'true' : 'false'} aria-describedby={shown('password') ? 'password-error' : undefined} autoComplete={isSignup ? 'new-password' : 'current-password'} placeholder={isSignup ? `At least ${PASSWORD_MIN} characters` : 'Enter your password'} className="field pr-12" />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={eyeLabel} aria-pressed={showPassword} aria-controls={isSignup ? "password confirm" : "password"} className="icon-btn absolute right-1 top-1/2 -translate-y-1/2">
+                {showPassword ? <EyeSlash size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+              </button>
+            </div>
+            {shown('password') && <p id="password-error" className="mt-1 text-sm text-error">{shown('password')}</p>}
+          </div>
 
-          <form className="mt-7 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+          {isSignup && (
             <div className="flex flex-col">
-              <label htmlFor="email" className="mb-2 text-sm font-medium text-text-secondary">Email</label>
-              <input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, email: true }))} aria-invalid={shown('email') ? 'true' : 'false'} aria-describedby={shown('email') ? 'email-error' : undefined} autoComplete="email" placeholder="you@example.com" className="field" />
-              {shown('email') && <p id="email-error" className="mt-1 text-sm text-error">{shown('email')}</p>}
+              <label htmlFor="confirm" className="mb-2 text-sm font-medium text-text-secondary">Confirm password</label>
+              <input id="confirm" type={pwType} value={confirm} onChange={(event) => setConfirm(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, confirm: true }))} aria-invalid={shown('confirm') ? 'true' : 'false'} aria-describedby={shown('confirm') ? 'confirm-error' : undefined} autoComplete="new-password" placeholder="Repeat your password" className="field" />
+              {shown('confirm') && <p id="confirm-error" className="mt-1 text-sm text-error">{shown('confirm')}</p>}
             </div>
+          )}
 
-            <div className="flex flex-col">
-              <label htmlFor="password" className="mb-2 text-sm font-medium text-text-secondary">Password</label>
-              <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, password: true }))} aria-invalid={shown('password') ? 'true' : 'false'} aria-describedby={shown('password') ? 'password-error' : undefined} autoComplete={isSignup ? 'new-password' : 'current-password'} placeholder={isSignup ? `At least ${PASSWORD_MIN} characters` : 'Your password'} className="field" />
-              {shown('password') && <p id="password-error" className="mt-1 text-sm text-error">{shown('password')}</p>}
+          {!isSignup && FEATURES.passwordReset && (
+            <div className="-mt-2 text-right text-sm">
+              <Link to="/forgot-password" className="text-primary-text font-semibold">Forgot password?</Link>
             </div>
+          )}
 
-            {isSignup && (
-              <div className="flex flex-col">
-                <label htmlFor="confirm" className="mb-2 text-sm font-medium text-text-secondary">Confirm password</label>
-                <input id="confirm" type="password" value={confirm} onChange={(event) => setConfirm(event.target.value)} onBlur={() => setTouched((t) => ({ ...t, confirm: true }))} aria-invalid={shown('confirm') ? 'true' : 'false'} aria-describedby={shown('confirm') ? 'confirm-error' : undefined} autoComplete="new-password" placeholder="Repeat your password" className="field" />
-                {shown('confirm') && <p id="confirm-error" className="mt-1 text-sm text-error">{shown('confirm')}</p>}
+          {error && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{error}</div>}
+          {message && <div role="status" className="rounded-xl border border-success px-4 py-3 text-sm text-success bg-success-subtle">{message}</div>}
+
+          <button type="submit" disabled={isLoading || remaining > 0} className="btn btn-primary btn-lg w-full rounded-xl shadow-primary">{remaining > 0 ? `Try again in ${remaining}s` : isLoading ? 'Loading...' : isSignup ? 'Sign up' : 'Log in'}</button>
+
+          {FEATURES.oauthGoogle && (
+            <>
+              <div className="flex items-center gap-3 text-xs font-medium tracking-wide text-text-muted" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span>OR</span>
+                <span className="h-px flex-1 bg-border" />
               </div>
-            )}
+              {oauthError && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{oauthError}</div>}
+              <button type="button" onClick={onGoogle} disabled={oauthPending || isLoading || oauthRemaining > 0} className="btn btn-secondary btn-lg w-full rounded-xl border-border-strong">
+                <img src="/google-g.svg" alt="" width="20" height="20" className="h-5 w-5" />
+                {oauthRemaining > 0 ? `Try again in ${oauthRemaining}s` : oauthPending ? 'Redirecting...' : 'Continue with Google'}
+              </button>
+            </>
+          )}
 
-            {!isSignup && FEATURES.passwordReset && (
-              <div className="-mt-2 text-right text-sm">
-                <Link to="/forgot-password" className="text-primary-text font-semibold">Forgot password?</Link>
-              </div>
-            )}
-
-            {error && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{error}</div>}
-            {message && <div role="status" className="rounded-xl border border-success px-4 py-3 text-sm text-success bg-success-subtle">{message}</div>}
-
-            <div className="pt-2">
-              <button type="submit" disabled={isLoading || remaining > 0} className="btn btn-primary btn-lg w-full rounded-xl shadow-primary">{remaining > 0 ? `Try again in ${remaining}s` : isLoading ? 'Loading...' : isSignup ? 'Create account' : 'Sign in'}</button>
-            </div>
-
-            {FEATURES.oauthGoogle && (
-              <>
-                <div className="flex items-center gap-3 text-sm text-text-muted" aria-hidden="true">
-                  <span className="h-px flex-1 bg-border" />
-                  <span>or</span>
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-                {oauthError && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{oauthError}</div>}
-                <button type="button" onClick={onGoogle} disabled={oauthPending || isLoading || oauthRemaining > 0} className="btn btn-secondary btn-lg w-full rounded-xl">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                    <path d="M12 10.2v3.9h5.5c-.2 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.2s2.7-6.2 6-6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.3 14.5 2.3 12 2.3 6.9 2.3 2.8 6.4 2.8 11.5S6.9 20.7 12 20.7c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.5H12z" />
-                  </svg>
-                  {oauthRemaining > 0 ? `Try again in ${oauthRemaining}s` : oauthPending ? 'Redirecting...' : 'Continue with Google'}
-                </button>
-              </>
-            )}
-
-            <div className="pt-4 text-center text-sm text-text-secondary">
-              {isSignup ? 'Already have an account?' : 'New here?'}{' '}
-              <button type="button" onClick={() => switchMode(isSignup ? 'signin' : 'signup')} className="text-primary-text font-semibold">{isSignup ? 'Sign in' : 'Create one'}</button>
-            </div>
-          </form>
-        </section>
-      </div>
+          <div className="pt-2 text-center text-sm text-text-secondary">
+            {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
+            <button type="button" onClick={() => switchMode(isSignup ? 'signin' : 'signup')} className="inline-flex min-h-11 items-center text-primary-text font-semibold underline">{isSignup ? 'Log in' : 'Sign up'}</button>
+          </div>
+        </form>
+      </section>
     </div>
   )
 }
