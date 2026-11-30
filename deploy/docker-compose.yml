@@ -1,0 +1,82 @@
+name: japanapp
+
+services:
+  backend:
+    image: ghcr.io/mxnfrm14/japanapp/backend:${BACKEND_TAG:-latest}
+    env_file: .env
+    # Aucun port publie : joignable uniquement via le reseau interne (frontend -> backend:8000).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    networks:
+      - internal
+    # Durcissement : uvicorn n'ecrit pas sur le disque, seul /tmp est inscriptible.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  frontend:
+    image: ghcr.io/mxnfrm14/japanapp/frontend:${FRONTEND_TAG:-latest}
+    # Lie a l'IP LAN de la VM uniquement. Restreint a NPMplus via DOCKER-USER (voir README).
+    ports:
+      - "100.10.4.178:8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "true"
+    networks:
+      - internal
+    # Choix : read_only + tmpfs. nginx-unprivileged n'ecrit que dans /tmp
+    # (pid, temp files) et /var/cache/nginx ; ces deux chemins sont en tmpfs.
+    # uid/gid 101 = utilisateur nginx de l'image.
+    # Si le conteneur ne demarre pas apres une mise a jour de l'image, retirer read_only.
+    read_only: true
+    tmpfs:
+      - /tmp:uid=101,gid=101
+      - /var/cache/nginx:uid=101,gid=101
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  watchtower:
+    # Fork maintenu (containrrr/watchtower est archive, incompatible avec l'API Docker 29).
+    # Image epinglee par digest (le socket Docker donne un acces root a l'hote).
+    # Changer de version : choisir un tag semver sur Docker Hub, puis recuperer son digest :
+    #   docker pull nickfedor/watchtower:<version>
+    #   docker image inspect --format '{{index .RepoDigests 0}}' nickfedor/watchtower:<version>
+    # et reporter "<version>@sha256:<digest>" ci-dessous (garder le tag lisible + le digest).
+    # Watchtower ne se met pas a jour lui-meme : cette ligne ne change que manuellement.
+    image: nickfedor/watchtower:1.24.2@sha256:2d4f5c528311959333d57ff4630e695aa4df297806d3a5ff213ce4964f22d813
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_POLL_INTERVAL: "300"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_INCLUDE_RESTARTING: "true"
+      TZ: Europe/Paris
+    restart: unless-stopped
+    # Pas de label watchtower.enable : il ne se met pas a jour lui-meme.
+
+networks:
+  internal:
+    driver: bridge

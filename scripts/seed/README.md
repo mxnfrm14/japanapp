@@ -9,6 +9,7 @@ Scripts pour peupler la base de données depuis les sources ouvertes.
 | [JLPT_Vocabulary (Bluskyo)](https://github.com/Bluskyo/JLPT_Vocabulary) | Vocabulaire N1-N5 (japanese + reading + level) |
 | [unofficial-jisho-api (mistval)](https://github.com/mistval/unofficial-jisho-api) | Enrichissement (meaning, examples, kanji data) |
 | Hardcodé | Kana (hiragana + katakana) |
+| [Tatoeba API](https://api.tatoeba.org) | Phrases d'exemple (phase 6, colonne d'essai `tatoeba_example`) |
 
 ---
 
@@ -121,6 +122,22 @@ pour repasser `meaning` en `NOT NULL`.
 
 ---
 
+### Phase 6 — Phrases d'exemple Tatoeba (~2h30, optionnel / en test)
+Appliquer d'abord `supabase/migrations/add_tatoeba_example.sql` (ajoute la colonne `jsonb`
+`vocabulary_item.tatoeba_example`).
+```bash
+node 07_tatoeba_examples.mjs --limit=50 --jlpt=5 --dry-run   # essai sans écriture
+node 07_tatoeba_examples.mjs                                 # run complet
+node 07_tatoeba_examples.mjs --retry-missing                 # retente les mots sans phrase
+```
+Interroge l'[API Tatoeba](https://api.tatoeba.org) (1 req/s) et stocke une phrase japonaise avec sa
+traduction anglaise directe dans `tatoeba_example`, avec l'auteur, la licence et le lien de chaque phrase.
+Les colonnes Jisho `example_sentence` / `example_translation` ne sont pas modifiées, ce qui permet de
+comparer les deux sources. Licence **CC BY 2.0 FR** : l'affichage doit citer l'auteur et
+renvoyer vers la phrase.
+
+---
+
 ## Durée totale estimée
 
 | Phase | Durée |
@@ -131,7 +148,8 @@ pour repasser `meaning` en `NOT NULL`.
 | Phase 3b | < 1 min |
 | Phase 4 | < 1 min |
 | Phase 5 | < 1 min |
-| **Total** | **~3h30** |
+| Phase 6 (optionnelle) | ~2h30 (1 req/s Tatoeba) |
+| **Total** | **~3h30** (+ phase 6) |
 
 ---
 

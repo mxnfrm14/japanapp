@@ -33,6 +33,7 @@ class VocabularyDetailItem(VocabularyItem):
     example_translation: str | None = None
     kanji_breakdown: dict[str, Any] | list[Any] | str | None = None
     jisho_url: str | None = None
+    tatoeba_example: dict[str, Any] | None = None
     linked_kanjis: list[LinkedKanji] = Field(default_factory=list)
 
 

@@ -10,10 +10,14 @@ import KanjiDetail from './pages/KanjiDetail'
 import Vocabulary from './pages/Vocabulary'
 import VocabularyDetail from './pages/VocabularyDetail'
 import Flashcards from './pages/Flashcards'
+import Diary from './pages/Diary'
 import AIChat from './pages/AIChat'
 import Settings from './pages/Settings'
+import Profile from './pages/Profile'
 import Layout from './components/Layout'
 import { ThemeProvider } from './contexts/ThemeContext'
+import SessionExpiryDialog from './components/SessionExpiryDialog'
+import PageTitle from './components/PageTitle'
 
 function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuthStore()
@@ -39,6 +43,8 @@ function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+        <PageTitle />
+        <SessionExpiryDialog />
         <div className="min-h-screen bg-bg">
           <Routes>
             <Route path="/login" element={<LoginPage />} />
@@ -106,6 +112,16 @@ function App() {
             )}
             />
 
+            <Route path="/diary" element={(
+              <ProtectedRoute>
+                <Layout>
+                  <Diary />
+                </Layout>
+              </ProtectedRoute>
+            )}
+            />
+            
+
             <Route path="/ai" element={(
               <ProtectedRoute>
                 <Layout>
@@ -119,6 +135,15 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <Settings />
+                </Layout>
+              </ProtectedRoute>
+            )}
+            />
+
+            <Route path="/profile" element={(
+              <ProtectedRoute>
+                <Layout>
+                  <Profile />
                 </Layout>
               </ProtectedRoute>
             )}

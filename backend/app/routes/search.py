@@ -1,6 +1,6 @@
 """Search routes for JapanApp FastAPI Backend."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from app.dependencies.auth import get_auth_token
 from app.models.search import SearchItem
@@ -22,6 +22,7 @@ def parse_search_query(q: str) -> tuple[str, str | None]:
 
 @search_router.get("/search", response_model=list[SearchItem])
 def search(
+    background_tasks: BackgroundTasks,
     q: str = Query(..., min_length=1),
     limit: int = Query(default=20, ge=1, le=100),
     jlpt: int | None = Query(default=None, ge=1, le=5),
@@ -37,6 +38,7 @@ def search(
             jlpt=jlpt,
             tag=tag,
             type_filter=type_filter,
+            schedule=background_tasks.add_task,
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")

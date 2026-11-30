@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import apiClient from "../services/api";
-import { ArrowUpRightIcon, ToteSimpleIcon } from "@phosphor-icons/react";
+import { useFavoriteItems } from "../hooks/useFavorites";
+import FavoriteButton from "../components/FavoriteButton";
+import FavoritesNotice from "../components/FavoritesNotice";
+import ExampleSentence from "../components/ExampleSentence";
+import { resolveExample } from "../utils/tatoeba";
+import { ArrowUpRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 
 function DetailRow({ label, children }) {
   return (
@@ -21,6 +26,18 @@ export default function VocabularyDetail() {
   const [item, setItem] = useState(() => location.state?.item ?? null);
   const [isLoading, setIsLoading] = useState(!location.state?.item);
   const [error, setError] = useState("");
+  const favorites = useFavoriteItems('vocabulary', [vocabularyId]);
+  const canSpeak = typeof window !== "undefined"
+    && "speechSynthesis" in window
+    && "SpeechSynthesisUtterance" in window;
+
+  const speak = () => {
+    if (!item?.japanese || !canSpeak) return;
+    const utterance = new window.SpeechSynthesisUtterance(item.japanese);
+    utterance.lang = "ja-JP";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
 
   useEffect(() => {
     let isActive = true;
@@ -78,6 +95,7 @@ export default function VocabularyDetail() {
         </button>
       </div>
 
+      <FavoritesNotice favorites={favorites} />
       {isLoading ? (
         <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
           Loading vocabulary detail...
@@ -89,8 +107,8 @@ export default function VocabularyDetail() {
       ) : item ? (
         <div className="space-y-6">
           <section className="rounded-3xl border border-gray-200 bg-bg-card p-6 shadow-sm dark:border-gray-700 md:p-8">
-            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-              <div>
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+              <div className="min-w-0 break-words">
                 <div className="font-display text-5xl text-text-primary md:text-6xl">
                   {item.japanese}
                 </div>
@@ -100,17 +118,22 @@ export default function VocabularyDetail() {
                 <h1 className="mt-4 font-display text-3xl text-text-primary md:text-4xl">
                   {item.meaning || "No meaning provided."}
                 </h1>
-                <p className="mt-3 max-w-3xl text-sm text-text-secondary md:text-base">
-                  Detailed vocabulary reference for study and review.
-                </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                <div className="rounded-2xl bg-surface px-4 py-3 text-sm text-text-secondary shadow-sm">
-                  <div className="text-xs uppercase tracking-[0.2em] text-text-muted">
-                    Level
-                  </div>
-                  <div className="mt-1 text-lg font-semibold text-text-primary">
+              <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                <FavoriteButton {...favorites.forItem(vocabularyId)} />
+                <button
+                  type="button"
+                  title="Pronounce"
+                  aria-label="Pronounce"
+                  onClick={speak}
+                  disabled={!canSpeak || !item.japanese}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-text-secondary shadow-sm transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <SpeakerHighIcon size={20} aria-hidden="true" />
+                </button>
+                <div className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-surface px-2 text-text-secondary shadow-sm sm:px-4">
+                  <div className="text-sm font-semibold leading-tight text-text-primary">
                     N{item.difficulty_level ?? "—"}
                   </div>
                 </div>
@@ -120,31 +143,22 @@ export default function VocabularyDetail() {
                   <button
                     type="button"
                     onClick={() => window.open(item.jisho_url, "_blank")}
-                    className="rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-text-inverse shadow-sm transition-colors hover:bg-primary-hover"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-primary px-2 text-xs font-semibold text-text-inverse shadow-sm transition-colors hover:bg-primary-hover sm:gap-2 sm:px-4 sm:text-sm"
                   >
-                    Open in Jisho <ArrowUpRightIcon size={20} weight="bold" />
+                    Open in Jisho <ArrowUpRightIcon size={20} weight="bold" className="shrink-0" />
                   </button>
                 )}
               </div>
             </div>
           </section>
 
-          <section className="">
-            <DetailRow label="Example Sentence">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                {item.example_sentence && (
-                  <span className="text-primary text-2xl">
-                    {item.example_sentence}
-                  </span>
-                )}
-                {item.example_translation && (
-                  <span className="text-xs text-text-secondary">
-                    {item.example_translation}
-                  </span>
-                )}
-              </div>
-            </DetailRow>
-          </section>
+          {resolveExample(item).source !== "none" && (
+            <section className="">
+              <DetailRow label="Example Sentence">
+                <ExampleSentence item={item} />
+              </DetailRow>
+            </section>
+          )}
           <section className="grid gap-4 md:grid-cols-2">
             <DetailRow label="Tags">
               <div className="flex flex-wrap gap-2">

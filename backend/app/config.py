@@ -1,6 +1,5 @@
 from pydantic_settings import BaseSettings
 from typing import List
-import os
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
@@ -17,11 +16,11 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "mistral"
 
-    mistral_api_key: str = os.getenv("MISTRAL_API_KEY", "")
+    mistral_api_key: str = ""
     
     # FastAPI Configuration
     environment: str = "development"
-    debug: bool = True
+    debug: bool = False
     jwt_secret: str
     
     # CORS Configuration
