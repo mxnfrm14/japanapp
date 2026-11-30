@@ -83,14 +83,12 @@ class DeleteAccountTests(unittest.TestCase):
         self.admin.assert_not_called()
 
     def test_email_success(self):
-        self.auth.side_effect = [upstream(200, {"access_token": "x"}), upstream(204)]
+        self.auth.return_value = upstream(200, {"access_token": "x"})
         response = self.delete({"confirmation": "DELETE", "password": "good-password"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"success": True})
-        check, logout = self.auth.call_args_list
-        self.assertEqual(check.kwargs["payload"], {"email": "a@example.com", "password": "good-password"})
-        self.assertEqual(logout.args[:2], ("POST", "/auth/v1/logout"))
-        self.assertEqual(logout.kwargs["token"], "tok")
+        self.auth.assert_called_once()  # password check only, no logout
+        self.assertEqual(self.auth.call_args.kwargs["payload"], {"email": "a@example.com", "password": "good-password"})
         self.admin.assert_called_once_with("DELETE", "/auth/v1/admin/users/u1")
 
     def test_oauth_only_needs_no_password(self):
@@ -99,15 +97,8 @@ class DeleteAccountTests(unittest.TestCase):
         response = self.delete({"confirmation": "DELETE"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"success": True})
-        self.assertEqual(self.auth.call_count, 1)  # only the best-effort logout, no password grant
-        self.assertEqual(self.auth.call_args.args[:2], ("POST", "/auth/v1/logout"))
+        self.auth.assert_not_called()  # no password grant, no logout
         self.admin.assert_called_once_with("DELETE", "/auth/v1/admin/users/u2")
-
-    def test_logout_failure_is_ignored(self):
-        self.user = dict(OAUTH_USER)
-        self.auth.side_effect = httpx.ConnectError("down")
-        self.assertEqual(self.delete({"confirmation": "DELETE"}).status_code, 200)
-        self.admin.assert_called_once()
 
     def test_unavailable(self):
         self.user = dict(OAUTH_USER)
@@ -145,6 +136,97 @@ class DeleteAccountTests(unittest.TestCase):
         response = self.delete({"confirmation": "DELETE", "password": "bad"})
         self.assertEqual(response.status_code, 429)
         self.assertEqual(response.json()["code"], "rate_limited")
+        self.admin.assert_not_called()
+
+
+    def test_unknown_or_missing_providers_require_password(self):
+        for meta in (None, {}, {"foo": "bar"}, {"providers": ["email", "google"]}, {"provider": "email"}):
+            with self.subTest(meta=meta):
+                self.user = {"id": "u1", "email": "a@example.com"}
+                if meta is not None:
+                    self.user["app_metadata"] = meta
+                response = self.delete({"confirmation": "DELETE"})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["code"], "password_required")
+        self.admin.assert_not_called()
+
+    def test_body_ids_are_ignored(self):
+        self.auth.return_value = upstream(200, {"access_token": "x"})
+        response = self.delete({"confirmation": "DELETE", "password": "pw", "id": "evil", "user_id": "evil"})
+        self.assertEqual(response.status_code, 200)
+        self.admin.assert_called_once_with("DELETE", "/auth/v1/admin/users/u1")
+
+    def test_supabase_429_during_password_check_is_not_a_failure(self):
+        self.auth.return_value = upstream(429, {"error_code": "over_request_rate_limit"}, {"Retry-After": "30"})
+        with patch("app.routes.auth.record_failure") as record:
+            response = self.delete({"confirmation": "DELETE", "password": "pw"})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["code"], "rate_limited")
+        record.assert_not_called()
+        self.admin.assert_not_called()
+
+    def test_admin_500_is_502_and_logged_without_logout(self):
+        self.auth.return_value = upstream(200, {"access_token": "x"})
+        self.admin.return_value = upstream(500, {"error_code": "unexpected_failure", "msg": "boom"})
+        with self.assertLogs("app.services.auth", level="ERROR") as logs:
+            response = self.delete({"confirmation": "DELETE", "password": "secret-pw"})
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()["code"], "account_deletion_failed")
+        text = "\n".join(logs.output)
+        self.assertIn("500", text)
+        self.assertIn("unexpected_failure", text)
+        self.assertNotIn("secret-pw", text)
+        self.assertNotIn("tok", text.replace("unexpected_failure", ""))
+        for call in self.auth.call_args_list:
+            self.assertNotIn("/logout", call.args[1])
+
+    def test_admin_502_503_504_are_503(self):
+        self.user = dict(OAUTH_USER)
+        for code in (502, 503, 504):
+            with self.subTest(code=code):
+                self.admin.return_value = upstream(code)
+                response = self.delete({"confirmation": "DELETE"})
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json()["code"], "auth_unavailable")
+
+    def test_no_record_failure_except_wrong_password(self):
+        with patch("app.routes.auth.record_failure") as record:
+            self.delete({})  # confirmation_required
+            self.delete({"confirmation": "DELETE"})  # password_required
+            self.auth.return_value = upstream(200, {"access_token": "x"})
+            self.assertEqual(self.delete({"confirmation": "DELETE", "password": "pw"}).status_code, 200)
+            self.user = dict(OAUTH_USER)
+            self.assertEqual(self.delete({"confirmation": "DELETE"}).status_code, 200)
+        record.assert_not_called()
+
+    def test_missing_or_invalid_body_is_400_confirmation_required(self):
+        headers = {"Authorization": "Bearer tok"}
+        for kwargs in ({}, {"content": b"not json", "headers": {**headers, "Content-Type": "application/json"}},
+                       {"json": ["x"]}, {"json": "DELETE"}):
+            with self.subTest(kwargs=kwargs):
+                kwargs.setdefault("headers", headers)
+                response = self.client.request("DELETE", "/auth/account", **kwargs)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["code"], "confirmation_required")
+
+    def test_non_string_confirmation_or_password(self):
+        self.assertEqual(self.delete({"confirmation": ["DELETE"], "password": "x"}).json()["code"], "confirmation_required")
+        self.assertEqual(self.delete({"confirmation": "DELETE", "password": 123}).json()["code"], "password_required")
+
+    def test_email_identity_without_email_fails_closed(self):
+        self.user = {"id": "u1", "email": "", "app_metadata": {"providers": ["email"]}}
+        with patch("app.routes.auth.record_failure") as record:
+            response = self.delete({"confirmation": "DELETE", "password": "pw"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["code"], "auth_unavailable")
+        self.auth.assert_not_called()
+        self.admin.assert_not_called()
+        record.assert_not_called()
+
+    def test_missing_user_id_is_401(self):
+        self.user = {"email": "a@example.com", "app_metadata": {"providers": ["google"]}}
+        response = self.delete({"confirmation": "DELETE"})
+        self.assertEqual(response.status_code, 401)
         self.admin.assert_not_called()
 
 

@@ -319,21 +319,27 @@ def _has_password_identity(user: dict[str, Any]) -> bool:
 	return True
 
 
-def check_account_deletion(user: dict[str, Any], confirmation: str | None, password: str | None) -> None:
+def check_account_deletion(user: dict[str, Any], confirmation: Any, password: Any) -> None:
 	"""Validate the confirmation word and (for e-mail accounts) the password. Raises ApiError."""
 	if confirmation != DELETE_CONFIRMATION:
 		raise ApiError(status.HTTP_400_BAD_REQUEST, "Type DELETE to confirm.", "confirmation_required")
 	if not _has_password_identity(user):
 		return
-	if not password:
+	if not isinstance(password, str) or not password:
 		raise ApiError(
 			status.HTTP_400_BAD_REQUEST, "Password is required to delete this account.", "password_required"
 		)
+	email = user.get("email") if isinstance(user.get("email"), str) else ""
+	email = email.strip().lower()
+	if not email:
+		# Cannot verify the password: fail closed without calling Supabase (and without counting a failure).
+		logger.error("Account deletion blocked: password account without e-mail")
+		raise _unavailable(ACCOUNT_UNAVAILABLE)
 	try:
 		check = supabase_auth_request(
 			"POST",
 			"/auth/v1/token?grant_type=password",
-			payload={"email": (user.get("email") or "").strip().lower(), "password": password},
+			payload={"email": email, "password": password},
 		)
 	except httpx.RequestError:
 		raise _unavailable(ACCOUNT_UNAVAILABLE) from None
@@ -347,11 +353,8 @@ def check_account_deletion(user: dict[str, Any], confirmation: str | None, passw
 
 def delete_account(access_token: str, user_id: str) -> dict[str, Any]:
 	"""Hard-delete the auth user (public data goes away through `on delete cascade`)."""
-	try:
-		supabase_auth_request("POST", "/auth/v1/logout", token=access_token)
-	except Exception:
-		logger.warning("Could not revoke the session before account deletion")
-
+	# No logout beforehand: it would sign the user out everywhere even if the delete then fails,
+	# and deleting the auth user already drops its sessions.
 	try:
 		response = supabase_admin_request("DELETE", f"/auth/v1/admin/users/{user_id}")
 	except httpx.RequestError:
@@ -359,11 +362,11 @@ def delete_account(access_token: str, user_id: str) -> dict[str, Any]:
 
 	if response.status_code >= 400:
 		_, error_code = _error_fields(response)
-		if _is_rate_limited(response, error_code) or response.status_code >= 500:
-			raise_for_supabase_error(response, unavailable_detail=ACCOUNT_UNAVAILABLE)
 		logger.error(
 			"Account deletion refused by Supabase (status=%s, code=%s)", response.status_code, error_code
 		)
+		if _is_rate_limited(response, error_code) or response.status_code in (502, 503, 504):
+			raise_for_supabase_error(response, unavailable_detail=ACCOUNT_UNAVAILABLE)
 		raise ApiError(
 			status.HTTP_502_BAD_GATEWAY, "Could not delete the account. Please try again.", "account_deletion_failed"
 		)

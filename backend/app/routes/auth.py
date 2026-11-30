@@ -1,11 +1,10 @@
 """Auth routes for JapanApp FastAPI Backend"""
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from app.errors import ApiError
 from app.models.auth import (
 	ChangePasswordRequest,
-	DeleteAccountRequest,
 	ForgotPasswordRequest,
 	LoginRequest,
 	OAuthExchangeRequest,
@@ -90,24 +89,36 @@ def change_password_route(
 		raise
 
 
+async def _delete_account_body(request: Request) -> dict:
+	"""Lenient body parsing: a missing/invalid body becomes a 400 confirmation_required, never a 422."""
+	try:
+		body = await request.json()
+	except Exception:
+		return {}
+	return body if isinstance(body, dict) else {}
+
+
 @router.delete("/account")
 def delete_account_route(
-	payload: DeleteAccountRequest,
 	request: Request,
+	payload: dict = Depends(_delete_account_body),
 	user: dict = Depends(get_current_user),
 	authorization: str = Header(default=""),
 ):
 	# Password oracle: 5/h per user, only failed password checks count
 	token = authorization.removeprefix("Bearer ").strip()  # already validated by get_current_user
+	user_id = user.get("id")  # always the token's user: ids in the body are ignored
+	if not user_id:
+		raise HTTPException(status_code=401, detail="Invalid or expired token")
 	key = user_key(request)
 	ensure_not_limited(("auth_delete_account", key))
 	try:
-		check_account_deletion(user, payload.confirmation, payload.password)
+		check_account_deletion(user, payload.get("confirmation"), payload.get("password"))
 	except ApiError as exc:
 		if exc.code == "invalid_current_password":
 			record_failure("auth_delete_account", key)
 		raise
-	return delete_account(token, user["id"])
+	return delete_account(token, user_id)
 
 
 # Both OAuth routes share one per-IP bucket ("auth_oauth").
