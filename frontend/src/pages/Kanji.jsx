@@ -6,6 +6,7 @@ import { useFavoriteItems } from '../hooks/useFavorites'
 import FavoriteButton from '../components/FavoriteButton'
 import FavoritesNotice from '../components/FavoritesNotice'
 import SegmentedControl from '../components/SegmentedControl'
+import PageHeader from '../components/PageHeader'
 
 const VIEW_MODES = [
   { value: 'cards', label: 'Card view' },
@@ -35,7 +36,7 @@ function KanjiCard({ item, favorites }) {
   const navigate = useNavigate()
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-gray-200 bg-bg-card p-5 shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-gray-700">
+    <article className="card flex h-full flex-col">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="font-cjk text-5xl leading-none text-text-primary md:text-6xl">{item.kanji}</div>
@@ -59,12 +60,12 @@ function KanjiCard({ item, favorites }) {
         </div>
       </div>
 
-      <h4 className="mt-4 flex-1 text-sm leading-6 text-text-primary">{item.meaning || 'No meaning provided.'}</h4>
+      <p className="mt-4 flex-1 text-sm leading-6 text-text-primary">{item.meaning || 'No meaning provided.'}</p>
 
       <button
         type="button"
         onClick={() => navigate(`/kanji/${item.id}`, { state: { item } })}
-        className="mt-5 inline-flex items-center justify-center rounded-2xl border border-gray-200 bg-surface px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary dark:border-gray-700"
+        className="btn btn-secondary mt-5"
       >
         See more
       </button>
@@ -74,7 +75,7 @@ function KanjiCard({ item, favorites }) {
 
 function MobileKanjiCard({ item, favorites }) {
   return (
-    <article className="relative flex h-full min-w-0 flex-col rounded-2xl border border-border/40 bg-surface p-3 shadow-sm">
+    <article className="card relative flex h-full min-w-0 flex-col p-3">
       <Link
         to={`/kanji/${item.id}`}
         state={{ item }}
@@ -82,7 +83,7 @@ function MobileKanjiCard({ item, favorites }) {
         className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       />
       <div className="font-cjk text-5xl leading-tight text-text-primary">{item.kanji}</div>
-      <p className="mt-3! mb-0! line-clamp-2 text-sm leading-5 text-text-primary [overflow-wrap:anywhere]">
+      <p className="mt-3 line-clamp-2 text-sm leading-5 text-text-primary [overflow-wrap:anywhere]">
         {item.meaning || 'No meaning provided.'}
       </p>
       <div className="mt-auto flex items-center justify-between gap-1 pt-3">
@@ -111,10 +112,7 @@ function ReadingPills({ label, readings }) {
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="w-9 shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-text-muted">{label}</span>
       {values.slice(0, VISIBLE_ROW_READINGS).map((reading) => (
-        <span
-          key={`${label}-${reading}`}
-          className="whitespace-nowrap rounded-full border border-gray-200 bg-surface px-2.5 py-0.5 font-cjk text-xs font-medium text-text-secondary dark:border-gray-700"
-        >
+        <span key={`${label}-${reading}`} className="chip whitespace-nowrap font-cjk text-xs">
           {reading}
         </span>
       ))}
@@ -153,7 +151,7 @@ function KanjiRow({ item, favorites }) {
             size={16}
             weight="bold"
             aria-hidden="true"
-            className="shrink-0 text-primary opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:opacity-100"
+            className="shrink-0 text-primary-text opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:opacity-100"
           />
         </div>
       </td>
@@ -199,6 +197,7 @@ export default function Kanji() {
     error,
     isPending,
     isError,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -235,14 +234,14 @@ export default function Kanji() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-5 flex min-w-0 flex-col gap-4 md:mb-6 md:rounded-3xl md:border md:border-border/40 md:bg-surface md:p-6 md:shadow-sm">
-        <div>
-          <h1 className="m-0! font-display text-2xl! text-text-primary md:text-4xl!">Kanji 漢字</h1>
-          <p className="mt-2 hidden max-w-3xl text-text-secondary md:block md:text-base">
-            Browse kanji in card or list form and sort them by JLPT level from N5 to N1.
-          </p>
-        </div>
+      <PageHeader
+        title="Kanji"
+        jp="漢字"
+        description="Browse kanji in card or list form and sort them by JLPT level from N5 to N1."
+        className="mb-4"
+      />
 
+      <div className="mb-5 flex min-w-0 flex-col gap-4 md:mb-6">
         <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <SegmentedControl
             options={VIEW_MODES}
@@ -256,24 +255,29 @@ export default function Kanji() {
             value={activeLevel}
             onChange={setActiveLevel}
             ariaLabel="JLPT level"
-            className="w-full md:max-w-lg"
+            className="w-full md:max-w-5xl"
           />
         </div>
       </div>
 
       <FavoritesNotice favorites={favorites} />
       {isPending ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          Loading kanji...
+        <div className="state-panel" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Loading kanji...</span>
         </div>
       ) : isError ? (
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-700 shadow-sm dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          {error instanceof Error ? error.message : 'Failed to load kanji'}
+        <div className="state-panel state-panel-error" role="alert">
+          <p className="font-semibold">Couldn&apos;t load kanji.</p>
+          {error instanceof Error && error.message ? (
+            <p className="text-xs text-text-muted">{error.message}</p>
+          ) : null}
+          <button type="button" onClick={() => refetch()} className="btn btn-secondary btn-sm">
+            Try again
+          </button>
         </div>
       ) : loadedItems.length === 0 ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          No kanji found for the selected level.
-        </div>
+        <div className="state-panel">No kanji found for the selected level.</div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:hidden">
@@ -288,10 +292,10 @@ export default function Kanji() {
               ))}
             </div>
           ) : (
-            <div className="hidden overflow-hidden rounded-3xl border border-gray-200 bg-bg-card shadow-sm md:block dark:border-gray-700">
+            <div className="card hidden overflow-hidden p-0 md:block">
               <div className="overflow-x-auto">
                 <table className="min-w-full table-auto">
-                  <thead className="border-b border-gray-200 bg-surface/70 text-left text-xs font-semibold uppercase tracking-[0.15em] text-text-muted dark:border-gray-700">
+                  <thead className="border-b border-border bg-surface-raised text-left text-xs font-semibold uppercase tracking-[0.15em] text-text-muted">
                     <tr>
                       <th scope="col" className="w-px whitespace-nowrap px-6 py-3.5 font-semibold">Kanji</th>
                       <th scope="col" className="w-full px-6 py-3.5 font-semibold">Meaning</th>
@@ -301,7 +305,7 @@ export default function Kanji() {
                       <th scope="col" className="px-4 py-3.5 font-semibold">Favorite</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  <tbody className="divide-y divide-border">
                     {loadedItems.map((item) => (
                       <KanjiRow key={item.id} item={item} favorites={favorites} />
                     ))}

@@ -4,6 +4,7 @@ import apiClient from "../services/api";
 import { useFavoriteItems } from "../hooks/useFavorites";
 import FavoriteButton from "../components/FavoriteButton";
 import FavoritesNotice from "../components/FavoritesNotice";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 
 const formatList = (value) => {
   if (!Array.isArray(value) || value.length === 0) {
@@ -15,7 +16,7 @@ const formatList = (value) => {
 
 function DetailRow({ label, children }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-surface p-4 dark:border-gray-700">
+    <div className="rounded-2xl border border-border bg-surface p-4">
       <div className="text-xs font-semibold uppercase tracking-[0.2em] text-text-muted">
         {label}
       </div>
@@ -31,6 +32,7 @@ export default function KanjiDetail() {
   const [item, setItem] = useState(() => location.state?.item ?? null);
   const [isLoading, setIsLoading] = useState(!location.state?.item);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const favorites = useFavoriteItems('kanji', [kanjiId]);
 
   useEffect(() => {
@@ -74,38 +76,40 @@ export default function KanjiDetail() {
     return () => {
       isActive = false;
     };
-  }, [kanjiId, location.state]);
+  }, [kanjiId, location.state, reloadKey]);
 
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="rounded-2xl border border-gray-200 bg-bg-card px-4 py-2 text-sm font-semibold text-text-primary shadow-sm transition-colors hover:border-primary hover:text-primary dark:border-gray-700"
-        >
+        <button type="button" onClick={() => navigate(-1)} className="btn btn-secondary">
+          <ArrowLeftIcon size={18} weight="bold" aria-hidden="true" />
           Back
         </button>
       </div>
 
       <FavoritesNotice favorites={favorites} />
       {isLoading ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          Loading kanji detail...
+        <div className="state-panel" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Loading kanji detail...</span>
         </div>
       ) : error ? (
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-700 shadow-sm dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          {error}
+        <div className="state-panel state-panel-error" role="alert">
+          <p className="font-semibold">Couldn&apos;t load this kanji.</p>
+          <p className="text-xs text-text-muted">{error}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="btn btn-secondary btn-sm">
+            Try again
+          </button>
         </div>
       ) : item ? (
         <div className="space-y-6">
-          <section className="rounded-3xl border border-gray-200 bg-bg-card p-6 shadow-sm dark:border-gray-700 md:p-8">
+          <section className="card p-6 md:p-8">
             <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
               <div className="min-w-0 break-words">
                 <div className="font-cjk text-7xl leading-none text-text-primary md:text-8xl">
                   {item.kanji}
                 </div>
-                <h1 className="mt-4 font-display text-3xl text-text-primary md:text-4xl">
+                <h1 className="mt-4 font-display text-3xl font-bold text-text-primary md:text-4xl">
                   {item.meaning}
                 </h1>
               </div>
@@ -119,7 +123,7 @@ export default function KanjiDetail() {
                 ].map(({ label, value }) => (
                   <dl
                     key={label}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-surface px-2 shadow-sm sm:px-3"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-surface-raised px-2 sm:px-3"
                   >
                     <dt className="text-xs text-text-secondary">{label}</dt>
                     <dd className="text-sm font-semibold leading-tight text-text-primary">{value}</dd>
@@ -139,13 +143,13 @@ export default function KanjiDetail() {
                   {item.components.onyomi_examples.map((ex, i) => (
                     <div
                       key={i}
-                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-bg px-3 py-2"
+                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-surface-raised px-3 py-2"
                     >
                       <span className="shrink-0 whitespace-nowrap font-cjk text-sm font-semibold text-text-primary">
                         {ex.example}
                       </span>
                       {ex.reading && (
-                        <span className="shrink-0 whitespace-nowrap text-xs text-primary">
+                        <span className="shrink-0 whitespace-nowrap text-xs text-primary-text">
                           ({ex.reading})
                         </span>
                       )}
@@ -168,13 +172,13 @@ export default function KanjiDetail() {
                   {item.components.kunyomi_examples.map((ex, i) => (
                     <div
                       key={i}
-                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-bg px-3 py-2"
+                      className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-xl bg-surface-raised px-3 py-2"
                     >
                       <span className="shrink-0 whitespace-nowrap font-cjk text-sm font-semibold text-text-primary">
                         {ex.example}
                       </span>
                       {ex.reading && (
-                        <span className="shrink-0 whitespace-nowrap text-xs text-primary">
+                        <span className="shrink-0 whitespace-nowrap text-xs text-primary-text">
                           ({ex.reading})
                         </span>
                       )}
@@ -208,7 +212,7 @@ export default function KanjiDetail() {
                   {item.components.parts.map((part, i) => (
                     <span
                       key={i}
-                      className="font-cjk rounded-xl bg-bg px-3 py-1.5 text-lg font-semibold text-text-primary"
+                      className="font-cjk rounded-xl bg-surface-raised px-3 py-1.5 text-lg font-semibold text-text-primary"
                     >
                       {part}
                     </span>

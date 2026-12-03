@@ -6,11 +6,11 @@ import FavoriteButton from "../components/FavoriteButton";
 import FavoritesNotice from "../components/FavoritesNotice";
 import ExampleSentence from "../components/ExampleSentence";
 import { resolveExample } from "../utils/tatoeba";
-import { ArrowUpRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowUpRightIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 
 function DetailRow({ label, children }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-surface p-4 dark:border-gray-700">
+    <div className="rounded-2xl border border-border bg-surface p-4">
       <div className="text-xs font-semibold uppercase tracking-[0.2em] text-text-muted">
         {label}
       </div>
@@ -26,6 +26,7 @@ export default function VocabularyDetail() {
   const [item, setItem] = useState(() => location.state?.item ?? null);
   const [isLoading, setIsLoading] = useState(!location.state?.item);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const favorites = useFavoriteItems('vocabulary', [vocabularyId]);
   const canSpeak = typeof window !== "undefined"
     && "speechSynthesis" in window
@@ -81,32 +82,34 @@ export default function VocabularyDetail() {
     return () => {
       isActive = false;
     };
-  }, [vocabularyId]);
+  }, [vocabularyId, reloadKey]);
 
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-6 flex items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="rounded-2xl border border-gray-200 bg-bg-card px-4 py-2 text-sm font-semibold text-text-primary shadow-sm transition-colors hover:border-primary hover:text-primary dark:border-gray-700"
-        >
+        <button type="button" onClick={() => navigate(-1)} className="btn btn-secondary">
+          <ArrowLeftIcon size={18} weight="bold" aria-hidden="true" />
           Back
         </button>
       </div>
 
       <FavoritesNotice favorites={favorites} />
       {isLoading ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          Loading vocabulary detail...
+        <div className="state-panel" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Loading vocabulary detail...</span>
         </div>
       ) : error ? (
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-700 shadow-sm dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          {error}
+        <div className="state-panel state-panel-error" role="alert">
+          <p className="font-semibold">Couldn&apos;t load this word.</p>
+          <p className="text-xs text-text-muted">{error}</p>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="btn btn-secondary btn-sm">
+            Try again
+          </button>
         </div>
       ) : item ? (
         <div className="space-y-6">
-          <section className="rounded-3xl border border-gray-200 bg-bg-card p-6 shadow-sm dark:border-gray-700 md:p-8">
+          <section className="card p-6 md:p-8">
             <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
               <div className="min-w-0 break-words">
                 <div className="font-display text-5xl text-text-primary md:text-6xl">
@@ -115,7 +118,7 @@ export default function VocabularyDetail() {
                 <div className="mt-2 text-base text-text-secondary md:text-lg">
                   {item.reading || "—"}
                 </div>
-                <h1 className="mt-4 font-display text-3xl text-text-primary md:text-4xl">
+                <h1 className="mt-4 font-display text-3xl font-bold text-text-primary md:text-4xl">
                   {item.meaning || "No meaning provided."}
                 </h1>
               </div>
@@ -128,11 +131,11 @@ export default function VocabularyDetail() {
                   aria-label="Pronounce"
                   onClick={speak}
                   disabled={!canSpeak || !item.japanese}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-text-secondary shadow-sm transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                  className="icon-btn bg-surface-raised hover:bg-hover"
                 >
                   <SpeakerHighIcon size={20} aria-hidden="true" />
                 </button>
-                <div className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-surface px-2 text-text-secondary shadow-sm sm:px-4">
+                <div className="flex h-11 shrink-0 items-center justify-center rounded-xl bg-surface-raised px-2 text-text-secondary sm:px-4">
                   <div className="text-sm font-semibold leading-tight text-text-primary">
                     N{item.difficulty_level ?? "—"}
                   </div>
@@ -140,13 +143,14 @@ export default function VocabularyDetail() {
 
                 {/* button to jisho url */}
                 {item.jisho_url && (
-                  <button
-                    type="button"
-                    onClick={() => window.open(item.jisho_url, "_blank")}
-                    className="inline-flex h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-primary px-2 text-xs font-semibold text-text-inverse shadow-sm transition-colors hover:bg-primary-hover sm:gap-2 sm:px-4 sm:text-sm"
+                  <a
+                    href={item.jisho_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary h-11"
                   >
-                    Open in Jisho <ArrowUpRightIcon size={20} weight="bold" className="shrink-0" />
-                  </button>
+                    Open in Jisho <ArrowUpRightIcon size={20} weight="bold" aria-hidden="true" className="shrink-0" />
+                  </a>
                 )}
               </div>
             </div>
@@ -164,10 +168,7 @@ export default function VocabularyDetail() {
               <div className="flex flex-wrap gap-2">
                 {(item.tags || []).length > 0
                   ? item.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border border-gray-200 bg-bg px-3 py-1 text-xs font-medium text-text-secondary dark:border-gray-700"
-                      >
+                      <span key={tag} className="chip text-xs">
                         {tag}
                       </span>
                     ))
@@ -175,19 +176,21 @@ export default function VocabularyDetail() {
               </div>
             </DetailRow>
             <DetailRow label="Linked Kanji">
-              {item.linked_kanjis && item.linked_kanjis.length > 0 && (
+              {item.linked_kanjis && item.linked_kanjis.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {item.linked_kanjis.map((kanji) => (
                     <button
                       onClick={() => navigate(`/kanji/${kanji.kanji_id}`)}
                       type="button"
-                      key={kanji.id}
-                      className="rounded-full border border-gray-200 bg-bg px-3 py-1 text-xs font-medium text-text-secondary hover:border-primary hover:text-primary"
+                      key={kanji.kanji_id}
+                      className="chip min-h-11 min-w-11 justify-center font-cjk text-base hover:bg-hover hover:text-primary-text"
                     >
                       {kanji.kanji}
                     </button>
                   ))}
                 </div>
+              ) : (
+                <span className="text-text-muted">—</span>
               )}
             </DetailRow>
           </section>

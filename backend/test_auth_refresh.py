@@ -16,12 +16,14 @@ with patch.dict(os.environ, {
     "JWT_SECRET": "test",
     "DEBUG": "false",
 }):
+    from app.errors import register_exception_handlers
     from app.routes.auth import router
 
 
 class RefreshSessionTests(unittest.TestCase):
     def setUp(self):
         app = FastAPI()
+        register_exception_handlers(app)
         app.include_router(router)
         self.client = TestClient(app)
         patcher = patch("app.services.auth.supabase_auth_request")
@@ -52,19 +54,19 @@ class RefreshSessionTests(unittest.TestCase):
                 self.request.return_value = Mock(status_code=upstream_status)
                 response = self.client.post("/auth/refresh", json={"refresh_token": "invalid"})
                 self.assertEqual(response.status_code, 401)
-                self.assertEqual(response.json(), {"detail": "Session expired. Please sign in again."})
+                self.assertEqual(response.json(), {"detail": "Session expired. Please sign in again.", "code": "session_expired"})
 
     def test_upstream_outage_does_not_leak_provider_errors(self):
         self.request.return_value = Mock(status_code=500)
         response = self.client.post("/auth/refresh", json={"refresh_token": "refresh"})
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json(), {"detail": "Session renewal unavailable"})
+        self.assertEqual(response.json(), {"detail": "Session renewal unavailable", "code": "auth_unavailable"})
 
     def test_network_failure_returns_503(self):
         self.request.side_effect = httpx.ConnectError("private connection details")
         response = self.client.post("/auth/refresh", json={"refresh_token": "refresh"})
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json(), {"detail": "Session renewal unavailable"})
+        self.assertEqual(response.json(), {"detail": "Session renewal unavailable", "code": "auth_unavailable"})
 
     def test_missing_empty_or_non_string_refresh_tokens_are_rejected(self):
         for body in ({}, {"refresh_token": ""}, {"refresh_token": None}, {"refresh_token": 42}):

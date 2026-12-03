@@ -33,7 +33,7 @@ export default function ExampleSentence({ item, compact = false }) {
           {segments.map((segment, index) => (
             <span
               key={index}
-              className={segment.highlight ? "text-primary" : undefined}
+              className={segment.highlight ? "text-primary-text" : undefined}
             >
               {segment.base}
             </span>

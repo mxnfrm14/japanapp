@@ -40,3 +40,6 @@ scripts/seed/node_modules/
 
 *.temp
 scripts/seed/missing.csv
+
+# Claude Code local
+.claude/settings.local.json

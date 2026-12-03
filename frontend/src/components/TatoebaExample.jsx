@@ -25,7 +25,7 @@ function AttributionLink({ label, author, license, url }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 py-1 hover:text-primary hover:underline"
+      className="inline-flex items-center gap-1 py-1 hover:text-primary-text hover:underline"
     >
       {content}
       <ArrowUpRightIcon size={12} />
@@ -57,7 +57,7 @@ export default function TatoebaExample({ example, word, compact = false }) {
       : highlightPlainText(sentence?.text, word);
 
   const japanese = segments.map((segment, index) => {
-    const className = segment.highlight ? "text-primary" : undefined;
+    const className = segment.highlight ? "text-primary-text" : undefined;
     if (segment.ruby) {
       return (
         <ruby key={index} className={className}>

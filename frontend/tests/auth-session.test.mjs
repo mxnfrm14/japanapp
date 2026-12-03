@@ -3,6 +3,7 @@ import { beforeEach, afterEach, mock, test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import apiClient from '../src/services/api.js'
 import { useAuthStore } from '../src/stores/authStore.js'
+import { FEATURES } from '../src/utils/featureFlags.js'
 import { getTokenExpiry, saveSession } from '../src/services/session.js'
 
 const storage = new Map()
@@ -38,6 +39,9 @@ beforeEach(() => {
   storage.clear()
 })
 afterEach(() => {
+  FEATURES.passwordReset = false
+  FEATURES.oauthGoogle = false
+  FEATURES.emailVerification = false
   auth().clearAuth()
   mock.restoreAll()
 })
@@ -159,7 +163,7 @@ test('declining signs out and releases every waiting request', async () => {
   assert.equal(auth().isRenewalPending, false)
 })
 
-for (const failure of ['invalid-refresh', 'network', 'invalid-response']) {
+for (const failure of ['invalid-refresh', 'invalid-response']) {
   test(`renewal failure (${failure}) clears the session without retry loops`, async () => {
     seedSession()
     let refreshes = 0
@@ -179,6 +183,31 @@ for (const failure of ['invalid-refresh', 'network', 'invalid-response']) {
     assert.match(auth().error, /sign in again/)
   })
 }
+
+test('network error during renewal keeps the session and allows a retry', async () => {
+  seedSession()
+  let refreshes = 0
+  mock.method(globalThis, 'fetch', async (url) => {
+    if (!url.endsWith('/auth/refresh')) return json({}, 401)
+    refreshes++
+    if (refreshes === 1) throw new TypeError('Failed to fetch')
+    return json(renewed)
+  })
+  const result = apiClient.get('/protected').catch((error) => error)
+  await waitForPrompt()
+  await auth().extendSession()
+  assert.equal(refreshes, 1)
+  assert.equal(auth().isRenewalPending, true)
+  assert.equal(auth().isRefreshing, false)
+  assert.equal(storage.get('authToken'), oldToken)
+  assert.equal(auth().errorInfo.message, 'Network error. Check your connection and try again.')
+  assert.equal(auth().error, 'Network error. Check your connection and try again.')
+  assert.equal(auth().errorInfo.status, null)
+  await auth().extendSession()
+  assert.equal(refreshes, 2)
+  assert.equal(auth().isRenewalPending, false)
+  await result
+})
 
 test('missing refresh token signs out without proposing an impossible renewal', async () => {
   seedSession()
@@ -296,4 +325,165 @@ test('signup rejected with 422 returns the error and never calls login', async (
   assert.equal(localStorage.getItem('authToken'), null)
   assert.equal(auth().error, 'User already registered')
   assert.equal(auth().user, null)
+})
+
+test('feature flags default to off', () => {
+  assert.deepEqual(FEATURES, { passwordReset: false, oauthGoogle: false, emailVerification: false })
+})
+
+test('disabled features throw feature_disabled without any network call', async () => {
+  const fetchMock = mock.method(globalThis, 'fetch', async () => json({}))
+  const calls = [
+    () => auth().requestPasswordReset('a@b.co'),
+    () => auth().resetPassword('hash', 'secret12'),
+    () => auth().changePassword('old', 'new'),
+    () => auth().verifyEmail('hash'),
+    () => auth().startOAuth('google', 'challenge', 'http://x/cb'),
+    () => auth().exchangeOAuthCode('code', 'verifier'),
+  ]
+  for (const call of calls) {
+    await assert.rejects(call(), (error) => error.code === 'feature_disabled')
+  }
+  assert.equal(fetchMock.mock.callCount(), 0)
+})
+
+test('enabled password features hit the right endpoints with the right payload', async () => {
+  FEATURES.passwordReset = true
+  seedSession()
+  useAuthStore.setState({ user, session: auth().session })
+  const seen = []
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    seen.push({ path: url.replace(/^https?:\/\/[^/]+/, ''), body: JSON.parse(options.body), auth: options.headers.Authorization })
+    return json({ success: true })
+  })
+  await auth().requestPasswordReset('a@b.co')
+  await auth().changePassword('old', 'new')
+  assert.deepEqual(seen[0], { path: '/auth/forgot-password', body: { email: 'a@b.co' }, auth: undefined })
+  assert.equal(seen[1].path, '/auth/change-password')
+  assert.deepEqual(seen[1].body, { current_password: 'old', new_password: 'new' })
+  assert.equal(seen[1].auth, `Bearer ${oldToken}`)
+})
+
+test('resetPassword saves the session and surfaces invalid token codes', async () => {
+  FEATURES.passwordReset = true
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.endsWith('/auth/reset-password'), true)
+    assert.deepEqual(JSON.parse(options.body), { token_hash: 'hash', password: 'secret12' })
+    return json(renewed)
+  })
+  await auth().resetPassword('hash', 'secret12')
+  assert.equal(localStorage.getItem('authToken'), newToken)
+  assert.equal(localStorage.getItem('authRefreshToken'), 'rotated-refresh')
+  assert.deepEqual(auth().user, user)
+
+  mock.restoreAll()
+  mock.method(globalThis, 'fetch', async () => json({ detail: 'Bad link', code: 'invalid_or_expired_token' }, 400))
+  await assert.rejects(auth().resetPassword('bad', 'secret12'), (error) => error.code === 'invalid_or_expired_token')
+})
+
+test('verifyEmail posts the hash without auth and saves the session', async () => {
+  FEATURES.emailVerification = true
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url.endsWith('/auth/verify-email'), true)
+    assert.deepEqual(JSON.parse(options.body), { token_hash: 'hash' })
+    assert.equal(options.headers.Authorization, undefined)
+    return json(renewed)
+  })
+  await auth().verifyEmail('hash')
+  assert.equal(localStorage.getItem('authToken'), newToken)
+  assert.equal(localStorage.getItem('authRefreshToken'), 'rotated-refresh')
+  assert.deepEqual(auth().user, user)
+
+  mock.restoreAll()
+  mock.method(globalThis, 'fetch', async () => json({ detail: 'Bad link', code: 'invalid_or_expired_token' }, 400))
+  await assert.rejects(auth().verifyEmail('bad'), (error) => error.code === 'invalid_or_expired_token')
+})
+
+test('oauth start and exchange use the right endpoints and save the session', async () => {
+  FEATURES.oauthGoogle = true
+  const seen = []
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    seen.push({ url, method: options.method, body: options.body })
+    return url.includes('/auth/oauth/exchange') ? json(renewed) : json({ url: 'https://accounts.example/auth' })
+  })
+  const url = await auth().startOAuth('google', 'challenge', 'http://localhost:5173/cb')
+  assert.equal(url, 'https://accounts.example/auth')
+  assert.equal(seen[0].method, 'GET')
+  const parsed = new URL(seen[0].url)
+  assert.equal(parsed.pathname, '/auth/oauth/google')
+  assert.equal(parsed.searchParams.get('code_challenge'), 'challenge')
+  assert.equal(parsed.searchParams.get('redirect_to'), 'http://localhost:5173/cb')
+
+  await auth().exchangeOAuthCode('code', 'verifier')
+  assert.deepEqual(JSON.parse(seen[1].body), { auth_code: 'code', code_verifier: 'verifier' })
+  assert.equal(localStorage.getItem('authToken'), newToken)
+  assert.deepEqual(auth().user, user)
+})
+
+for (const status of [429, 503]) {
+  test(`refresh ${status} keeps the session and reports the error`, async () => {
+    seedSession()
+    mock.method(globalThis, 'fetch', async (url) => (
+      url.endsWith('/auth/refresh') ? json({ detail: 'slow down' }, status) : json({}, 401)
+    ))
+    apiClient.get('/protected').catch(() => null)
+    await waitForPrompt()
+    await auth().extendSession()
+    assert.equal(localStorage.getItem('authRefreshToken'), 'original-refresh')
+    assert.equal(auth().isRefreshing, false)
+    assert.equal(auth().isRenewalPending, true)
+    assert.equal(auth().errorInfo.status, status)
+    if (status === 429) {
+      assert.equal(auth().errorInfo.code, 'rate_limited')
+      assert.equal(typeof auth().errorInfo.retryAfter, 'number')
+    }
+    assert.notEqual(auth().user, null)
+  })
+}
+
+test('login errors keep code and retryAfter in errorInfo', async () => {
+  mock.method(globalThis, 'fetch', async () => json({ detail: 'Too many', retry_after: 12 }, 429))
+  const result = await auth().signInWithEmail({ email: user.email, password: 'x' })
+  assert.equal(result.error.code, 'rate_limited')
+  assert.equal(result.error.retryAfter, 12)
+  assert.equal(auth().errorInfo.retryAfter, 12)
+})
+
+test('signup with confirmation_required does not authenticate or log in', async () => {
+  let calls = 0
+  mock.method(globalThis, 'fetch', async () => {
+    calls++
+    return json({ user, session: null, confirmation_required: true })
+  })
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.deepEqual(result, { error: null, signedIn: false, confirmationRequired: true })
+  assert.equal(calls, 1)
+  assert.equal(auth().user, null)
+  assert.equal(storage.size, 0)
+})
+
+test('signup auto-login blocked by email_not_confirmed reports confirmationRequired', async () => {
+  mock.method(globalThis, 'fetch', async (url) => (
+    url.endsWith('/auth/signup') ? json({ session: null, user })
+      : json({ detail: 'confirm', code: 'email_not_confirmed' }, 400)
+  ))
+  const result = await auth().signUpWithEmail({ email: user.email, password: 'secret12' })
+  assert.deepEqual(result, { error: null, signedIn: false, confirmationRequired: true })
+  assert.equal(auth().user, null)
+})
+
+test('startOAuth rejects non-http(s) and invalid URLs from the backend', async () => {
+  FEATURES.oauthGoogle = true
+  for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'not a url']) {
+    mock.method(globalThis, 'fetch', async () => json({ url: bad }))
+    await assert.rejects(auth().startOAuth('google', 'c', 'http://x/cb'), /OAuth start failed/)
+    mock.restoreAll()
+  }
+})
+
+test('clearError resets error and errorInfo', () => {
+  useAuthStore.setState({ error: 'boom', errorInfo: { code: 'x' } })
+  auth().clearError()
+  assert.equal(auth().error, null)
+  assert.equal(auth().errorInfo, null)
 })

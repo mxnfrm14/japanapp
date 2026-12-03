@@ -3,6 +3,10 @@ import { matchPath, useLocation } from 'react-router-dom'
 
 const pageTitles = [
   { path: '/login', title: 'Login' },
+  { path: '/forgot-password', title: 'Forgot password' },
+  { path: '/reset-password', title: 'Reset password' },
+  { path: '/verify-email', title: 'Verify email' },
+  { path: '/auth/callback', title: 'Signing in' },
   { path: '/kana', title: 'Kana' },
   { path: '/kanji', title: 'Kanji' },
   { path: '/kanji/:kanjiId', title: 'Kanji' },

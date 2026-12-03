@@ -14,6 +14,10 @@ COPY . .
 
 # Public, non-secret: same-origin URL, proxied to the backend by nginx
 ENV VITE_API_BASE_URL=/api
+# Feature flags (baked at build time; .env is excluded by .dockerignore)
+ENV VITE_FEATURE_PASSWORD_RESET=true
+ENV VITE_FEATURE_OAUTH_GOOGLE=true
+ENV VITE_FEATURE_EMAIL_VERIFICATION=true
 RUN pnpm build
 
 # ---- Runtime stage ----

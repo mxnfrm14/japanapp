@@ -3,6 +3,7 @@ import { PaperPlaneRight, SparkleIcon, User } from '@phosphor-icons/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import apiClient from '../services/api'
+import PageHeader from '../components/PageHeader'
 
 export default function AIChat({ isPanel, aiPrompt }) {
   const systemPrompt = 'You are a friendly Japanese language tutor. Keep responses concise, helpful, and encouraging. When useful, include Japanese text with romanization and a short English explanation.'
@@ -124,27 +125,33 @@ export default function AIChat({ isPanel, aiPrompt }) {
   return (
     <div className={`flex flex-col ${isPanel ? "h-full w-full bg-bg" : "h-[calc(100dvh-56px-var(--mobile-nav-clearance))] md:h-[calc(100vh-160px)] max-w-4xl mx-auto"}`}>
       {!isPanel && (
-        <div className="mb-4 shrink-0">
-          <h1 className="font-display text-text-primary text-3xl font-bold mb-2">AI Tutor</h1>
-          <p className="text-text-secondary text-sm">Chat with the AI to practice conversation and ask questions.</p>
-        </div>
+        <PageHeader
+          className="mb-4 shrink-0"
+          jp="AI 先生"
+          title="AI Tutor"
+          description="Chat with the AI to practice conversation and ask questions."
+        />
       )}
 
       {/* Chat Messages Area */}
-      <div className={`min-h-0 grow overflow-y-auto ${isPanel ? "p-4" : "rounded-xl bg-bg-card p-4"} flex flex-col gap-4`}>
+      <div
+        role="log"
+        aria-live="polite"
+        className={`min-h-0 grow overflow-y-auto ${isPanel ? "p-4" : "rounded-xl bg-surface p-4"} flex flex-col gap-4`}
+      >
         {messages.map((msg) => (
           <div key={msg.id} className={`flex gap-3 max-w-[85%] ${msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''}`}>
-            <div className={`shrink-0 size-8 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-primary/20 text-primary' : 'bg-primary text-white'}`}>
+            <div className={`shrink-0 size-8 rounded-full flex items-center justify-center ${msg.role === 'user' ? 'bg-primary-subtle text-primary-text' : 'bg-primary text-on-primary'}`}>
               {msg.role === 'user' ? <User size={18} weight="fill" /> : <SparkleIcon size={18} weight="fill" />}
             </div>
-            <div className={`p-3 text-sm flex flex-col rounded-2xl ${msg.role === 'user' ? 'bg-primary text-white rounded-tr-none shadow-sm whitespace-pre-wrap' : 'bg-bg-card border border-gray-200 dark:border-gray-700 text-text-primary rounded-tl-none shadow-sm whitespace-normal'}`}>
+            <div className={`p-3 text-sm flex flex-col rounded-2xl ${msg.role === 'user' ? 'bg-primary text-on-primary rounded-tr-none shadow-sm whitespace-pre-wrap' : 'bg-surface-raised border border-border text-text-primary rounded-tl-none shadow-sm whitespace-normal'}`}>
               {msg.status === 'thinking' ? (
                 <div className="flex items-center gap-1.5 py-1 text-text-secondary">
                   <span className="text-sm font-medium">Thinking</span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current" />
+                    <span className="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-current [animation-delay:-0.3s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-current [animation-delay:-0.15s]" />
+                    <span className="h-1.5 w-1.5 animate-bounce motion-reduce:animate-none rounded-full bg-current" />
                   </span>
                 </div>
               ) : msg.role === 'user' ? (
@@ -153,23 +160,26 @@ export default function AIChat({ isPanel, aiPrompt }) {
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
+                    h1: ({ children }) => <h3 className="mb-2 mt-3 text-lg font-semibold text-text-primary first:mt-0">{children}</h3>,
+                    h2: ({ children }) => <h4 className="mb-2 mt-3 text-base font-semibold text-text-primary first:mt-0">{children}</h4>,
+                    h3: ({ children }) => <h5 className="mb-2 mt-3 text-base font-semibold text-text-primary first:mt-0">{children}</h5>,
                     p: ({ children }) => <p className="mb-2 last:mb-0 leading-6">{children}</p>,
                     ul: ({ children }) => <ul className="mb-2 list-disc space-y-1 pl-5 last:mb-0">{children}</ul>,
                     ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
                     li: ({ children }) => <li className="leading-6">{children}</li>,
                     code: ({ inline, children }) => (
                       inline ? (
-                        <code className="rounded bg-black/5 px-1 py-0.5 text-[0.9em] text-primary dark:bg-white/10">{children}</code>
+                        <code className="rounded bg-hover px-1 py-0.5 text-[0.9em] text-primary-text">{children}</code>
                       ) : (
-                        <code className="block overflow-x-auto rounded-xl bg-black/5 p-3 font-mono text-xs leading-6 text-text-primary dark:bg-white/10">{children}</code>
+                        <code className="block overflow-x-auto rounded-xl bg-hover p-3 font-mono text-xs leading-6 text-text-primary">{children}</code>
                       )
                     ),
                     a: ({ children, href }) => (
-                      <a href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+                      <a href={href} target="_blank" rel="noreferrer" className="text-primary-text underline underline-offset-2">
                         {children}
                       </a>
                     ),
-                    strong: ({ children }) => <strong className="font-semibold text-text-primary dark:text-white">{children}</strong>,
+                    strong: ({ children }) => <strong className="font-semibold text-text-primary">{children}</strong>,
                   }}
                 >
                   {msg.content}
@@ -179,7 +189,7 @@ export default function AIChat({ isPanel, aiPrompt }) {
           </div>
         ))}
         {error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
+          <div role="alert" className="state-panel state-panel-error">
             {error}
           </div>
         ) : null}
@@ -187,7 +197,7 @@ export default function AIChat({ isPanel, aiPrompt }) {
       </div>
 
       {/* Input Area */}
-      <div className={`shrink-0 ${isPanel ? "p-4 border-t border-gray-200 dark:border-gray-700 bg-bg" : "mt-4"}`}>
+      <div className={`shrink-0 ${isPanel ? "p-4 border-t border-border bg-bg" : "mt-4"}`}>
         {!isPanel && messages.length === 1 ? (
           <div className="mb-3 flex flex-wrap gap-2">
             {quickPrompts.map((prompt) => (
@@ -196,7 +206,7 @@ export default function AIChat({ isPanel, aiPrompt }) {
                 type="button"
                 onClick={() => sendMessage(prompt)}
                 disabled={isSending}
-                className="rounded-full border border-gray-200 bg-bg-card px-3 py-2 text-left text-xs text-text-primary shadow-sm transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-bg-card"
+                className="chip text-left disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {prompt}
               </button>
@@ -206,14 +216,16 @@ export default function AIChat({ isPanel, aiPrompt }) {
         <form onSubmit={handleSend} className="flex gap-2 relative">
           <input
             type="text"
-            className="w-full pr-12 focus:outline-primary rounded-full px-4 py-3 text-sm bg-bg-card border border-gray-200 dark:border-gray-700 text-text-primary focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
+            className="field w-full pr-12 rounded-full"
+            aria-label="Message to the AI tutor"
             placeholder="Type your message..."
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             disabled={isSending}
           />
           <button 
-            type="submit" 
+            type="submit"
+            aria-label="Send message"
             className="absolute right-2 top-1/2 -translate-y-1/2 btn btn-sm btn-circle btn-primary shadow-sm"
             disabled={!inputValue.trim() || isSending}
           >

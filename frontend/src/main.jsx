@@ -2,7 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
+import { cleanAuthHashFromUrl } from './utils/oauthHash.js'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+cleanAuthHashFromUrl()
 
 // Most of what the app fetches is static reference data (kana, kanji, vocabulary),
 // so cached results stay usable long enough to survive navigating between pages

@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import './App.css'
 import { useAuthStore } from './stores/authStore'
 import LoginPage from './pages/LoginPage'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import AuthCallback from './pages/AuthCallback'
+import VerifyEmail from './pages/VerifyEmail'
+import { FEATURES } from './utils/featureFlags'
 import Home from './pages/Home'
 import Kana from './pages/Kana'
 import Kanji from './pages/Kanji'
@@ -23,7 +27,12 @@ function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuthStore()
 
   if (isLoading) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>
+    return (
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 text-text-secondary">
+        <span className="spinner" aria-hidden="true" />
+        <span>Loading...</span>
+      </div>
+    )
   }
 
   if (!user) {
@@ -48,6 +57,12 @@ function App() {
         <div className="min-h-screen bg-bg">
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            {FEATURES.passwordReset && <Route path="/forgot-password" element={<ForgotPassword />} />}
+            {FEATURES.passwordReset && <Route path="/reset-password" element={<ResetPassword />} />}
+
+            {FEATURES.emailVerification && <Route path="/verify-email" element={<VerifyEmail />} />}
+
+            {FEATURES.oauthGoogle && <Route path="/auth/callback" element={<AuthCallback />} />}
 
             <Route path="/" element={(
               <ProtectedRoute>

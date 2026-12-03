@@ -22,13 +22,19 @@ def get_supabase_admin_headers() -> dict[str, str]:
 	}
 
 
-def supabase_auth_request(method: str, path: str, payload: Optional[dict[str, Any]] = None, token: Optional[str] = None) -> httpx.Response:
+def supabase_auth_request(
+	method: str,
+	path: str,
+	payload: Optional[dict[str, Any]] = None,
+	token: Optional[str] = None,
+	params: Optional[dict[str, str]] = None,
+) -> httpx.Response:
 	headers = get_supabase_auth_headers()
 	if token:
 		headers["Authorization"] = f"Bearer {token}"
 
 	with httpx.Client(base_url=settings.supabase_url.rstrip("/"), timeout=30.0) as client:
-		return client.request(method, path, headers=headers, json=payload)
+		return client.request(method, path, headers=headers, json=payload, params=params)
 
 
 def supabase_admin_request(method: str, path: str, payload: Optional[dict[str, Any]] = None) -> httpx.Response:

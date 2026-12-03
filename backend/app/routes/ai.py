@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from app.dependencies.auth import get_auth_token
+from app.middleware.rate_limit import user_limit
 from app.models.ai import ChatRequest, ChatResponse
 from app.services.ai import generate_chat_reply, stream_chat_reply
 
 
-ai_router = APIRouter(prefix="/ai", tags=["ai"])
+# One "ai" bucket per user (20/min), shared with POST /diary/correct
+ai_router = APIRouter(prefix="/ai", tags=["ai"], dependencies=[Depends(user_limit("ai", get_auth_token))])
 
 
 @ai_router.post("/chat", response_model=ChatResponse)

@@ -6,6 +6,7 @@ import { useFavoriteItems } from '../hooks/useFavorites'
 import FavoriteButton from '../components/FavoriteButton'
 import FavoritesNotice from '../components/FavoritesNotice'
 import SegmentedControl from '../components/SegmentedControl'
+import PageHeader from '../components/PageHeader'
 import SearchField from '../components/SearchField'
 
 const PAGE_SIZE = 50
@@ -25,7 +26,7 @@ function VocabularyItemCard({ item, favorites }) {
   const navigate = useNavigate()
 
   return (
-    <article className="flex h-full flex-col rounded-3xl border border-gray-200 bg-bg-card p-5 shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-gray-700">
+    <article className="card flex h-full flex-col">
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="font-display text-3xl text-text-primary md:text-4xl">{item.japanese}</div>
@@ -44,15 +45,12 @@ function VocabularyItemCard({ item, favorites }) {
       <div className="mt-4 flex flex-wrap gap-2">
         {(item.tags || []).length > 0 ? (
           item.tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full border border-gray-200 bg-surface px-3 py-1 text-xs font-medium text-text-secondary dark:border-gray-700"
-            >
+            <span key={tag} className="chip text-xs">
               {tag}
             </span>
           ))
         ) : (
-          <span className="rounded-full border border-dashed border-gray-300 px-3 py-1 text-xs font-medium text-text-muted dark:border-gray-600">
+          <span className="chip border border-dashed border-border-strong bg-transparent text-xs text-text-muted">
             No tags
           </span>
         )}
@@ -66,7 +64,7 @@ function VocabularyItemCard({ item, favorites }) {
       <button
         type="button"
         onClick={() => navigate(`/vocabulary/${item.id}`, { state: { item } })}
-        className="mt-5 inline-flex items-center justify-center rounded-2xl border border-gray-200 bg-surface px-4 py-2 text-sm font-semibold text-text-primary transition-colors hover:border-primary hover:text-primary dark:border-gray-700"
+        className="btn btn-secondary mt-5"
       >
         See more
       </button>
@@ -76,7 +74,7 @@ function VocabularyItemCard({ item, favorites }) {
 
 function MobileVocabularyCard({ item, favorites }) {
   return (
-    <article className="relative flex h-full min-w-0 flex-col rounded-2xl border border-border/40 bg-surface p-3 shadow-sm">
+    <article className="card relative flex h-full min-w-0 flex-col p-3">
       <Link
         to={`/vocabulary/${item.id}`}
         state={{ item }}
@@ -85,7 +83,7 @@ function MobileVocabularyCard({ item, favorites }) {
       />
       <div className="line-clamp-2 font-cjk text-xl leading-snug text-text-primary [overflow-wrap:anywhere]">{item.japanese}</div>
       <div className="mt-1 truncate font-cjk text-xs text-text-secondary">{item.reading || '—'}</div>
-      <p className="mt-3! mb-0! line-clamp-2 text-sm leading-5 text-text-primary [overflow-wrap:anywhere]">
+      <p className="mt-3 line-clamp-2 text-sm leading-5 text-text-primary [overflow-wrap:anywhere]">
         {item.meaning || 'No meaning provided.'}
       </p>
       <div className="mt-auto flex items-center justify-between gap-1 pt-3">
@@ -131,7 +129,7 @@ function VocabularyItemRow({ item, favorites }) {
             size={16}
             weight="bold"
             aria-hidden="true"
-            className="shrink-0 text-primary opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:opacity-100"
+            className="shrink-0 text-primary-text opacity-0 transition-all duration-200 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:translate-x-1 group-focus-visible:opacity-100"
           />
         </div>
         <div className="mt-0.5 text-sm text-text-secondary">{item.reading || '—'}</div>
@@ -146,10 +144,7 @@ function VocabularyItemRow({ item, favorites }) {
           {itemTags.length > 0 ? (
             <>
               {itemTags.slice(0, VISIBLE_ROW_TAGS).map((tag) => (
-                <span
-                  key={tag}
-                  className="whitespace-nowrap rounded-full border border-gray-200 bg-surface px-2.5 py-0.5 text-xs font-medium text-text-secondary dark:border-gray-700"
-                >
+                <span key={tag} className="chip whitespace-nowrap text-xs">
                   {tag}
                 </span>
               ))}
@@ -191,6 +186,7 @@ export default function Vocabulary() {
     error,
     isPending,
     isError,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -233,14 +229,14 @@ export default function Vocabulary() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="mb-5 flex min-w-0 flex-col gap-4 md:mb-6 md:rounded-3xl md:border md:border-border/40 md:bg-surface md:p-6 md:shadow-sm">
-        <div>
-          <h1 className="m-0! font-display text-2xl! text-text-primary md:text-4xl!">Vocabulary 単語</h1>
-          <p className="mt-2 hidden max-w-3xl text-text-secondary md:block md:text-base">
-            Browse vocabulary in card or list form, then sort by JLPT-style level or by tags.
-          </p>
-        </div>
+      <PageHeader
+        title="Vocabulary"
+        jp="単語"
+        description="Browse vocabulary in card or list form, then sort by JLPT-style level or by tags."
+        className="mb-4"
+      />
 
+      <div className="mb-5 flex min-w-0 flex-col gap-4 md:mb-6">
         <SearchField className="w-full md:hidden" />
 
         <div className="hidden gap-3 md:flex md:flex-col xl:flex-row xl:items-center xl:justify-between">
@@ -252,7 +248,7 @@ export default function Vocabulary() {
             className="w-64 max-w-full"
           />
 
-          <div className="inline-flex w-fit items-center gap-1 rounded-2xl bg-surface-raised p-1 shadow-sm">
+          <div className="inline-flex w-fit items-center gap-1 rounded-2xl bg-surface-raised p-1">
             <span className="px-3 text-xs font-semibold uppercase tracking-[0.2em] text-text-muted">Level</span>
             {LEVEL_ORDERS.map((order) => {
               const isActive = levelOrder === order.key
@@ -266,7 +262,7 @@ export default function Vocabulary() {
                   title={order.label}
                   aria-label={order.label}
                   aria-pressed={isActive}
-                  className={`rounded-xl p-2.5 transition-all ${isActive ? 'bg-primary text-text-inverse shadow-sm' : 'text-text-secondary hover:bg-bg-card hover:text-text-primary'}`}
+                  className={`rounded-xl p-2.5 transition-all ${isActive ? 'bg-primary text-on-primary shadow-sm' : 'text-text-secondary hover:bg-hover hover:text-text-primary'}`}
                 >
                   <Icon size={18} weight="bold" />
                 </button>
@@ -275,7 +271,7 @@ export default function Vocabulary() {
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-3 md:block md:max-w-sm">
+        <div className="grid min-w-0 grid-cols-2 gap-3 md:block md:max-w-2xl">
           <div className="flex min-w-0 flex-col gap-2 md:hidden">
             <label htmlFor="level-order" className="text-xs font-semibold uppercase tracking-[0.15em] text-text-muted">Level order</label>
             <button
@@ -283,7 +279,7 @@ export default function Vocabulary() {
               type="button"
               onClick={() => setLevelOrder((order) => order === 'desc' ? 'asc' : 'desc')}
               aria-label={levelOrder === 'desc' ? 'Sort hardest first (N1 to N5)' : 'Sort easiest first (N5 to N1)'}
-              className="flex min-h-11 min-w-0 w-full items-center justify-center gap-2 rounded-xl border border-border/50 bg-surface px-3 py-2 text-sm text-text-primary shadow-sm focus-visible:outline-2 focus-visible:outline-primary"
+              className="btn btn-secondary h-11 w-full min-w-0"
             >
               <span>N5</span>
               <CaretRightIcon
@@ -303,7 +299,7 @@ export default function Vocabulary() {
               id="tag-filter"
               value={activeTag}
               onChange={(event) => setActiveTag(event.target.value)}
-              className="min-h-11 min-w-0 w-full truncate rounded-xl border border-border/50 bg-surface px-3 py-2 text-sm text-text-primary shadow-sm scheme-light dark:scheme-dark focus-visible:outline-2 focus-visible:outline-primary"
+              className="field min-w-0 truncate"
             >
               <option value="all">All tags</option>
               {tags.map((tag) => (
@@ -318,17 +314,22 @@ export default function Vocabulary() {
 
       <FavoritesNotice favorites={favorites} />
       {isPending ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          Loading vocabulary...
+        <div className="state-panel" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>Loading vocabulary...</span>
         </div>
       ) : isError ? (
-        <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-red-700 shadow-sm dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-          {error instanceof Error ? error.message : 'Failed to load vocabulary'}
+        <div className="state-panel state-panel-error" role="alert">
+          <p className="font-semibold">Couldn&apos;t load vocabulary.</p>
+          {error instanceof Error && error.message ? (
+            <p className="text-xs text-text-muted">{error.message}</p>
+          ) : null}
+          <button type="button" onClick={() => refetch()} className="btn btn-secondary btn-sm">
+            Try again
+          </button>
         </div>
       ) : loadedItems.length === 0 ? (
-        <div className="rounded-3xl border border-gray-200 bg-bg-card p-8 text-center text-text-secondary shadow-sm dark:border-gray-700">
-          No vocabulary matches this filter.
-        </div>
+        <div className="state-panel">No vocabulary matches this filter.</div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:hidden">
@@ -343,10 +344,10 @@ export default function Vocabulary() {
               ))}
             </div>
           ) : (
-            <div className="hidden overflow-hidden rounded-3xl border border-gray-200 bg-bg-card shadow-sm md:block dark:border-gray-700">
+            <div className="card hidden overflow-hidden p-0 md:block">
               <div className="overflow-x-auto">
                 <table className="min-w-full table-auto">
-                  <thead className="border-b border-gray-200 bg-surface/70 text-left text-xs font-semibold uppercase tracking-[0.15em] text-text-muted dark:border-gray-700">
+                  <thead className="border-b border-border bg-surface-raised text-left text-xs font-semibold uppercase tracking-[0.15em] text-text-muted">
                     <tr>
                       <th scope="col" className="w-px min-w-[16rem] whitespace-nowrap px-6 py-3.5 font-semibold">Word</th>
                       <th scope="col" className="w-full px-6 py-3.5 font-semibold">Meaning</th>
@@ -356,7 +357,7 @@ export default function Vocabulary() {
                       <th scope="col" className="px-4 py-3.5 font-semibold">Favorite</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  <tbody className="divide-y divide-border">
                     {loadedItems.map((item) => (
                       <VocabularyItemRow key={item.id} item={item} favorites={favorites} />
                     ))}
