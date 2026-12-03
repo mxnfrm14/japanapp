@@ -14,7 +14,7 @@ export default function Layout({ children }) {
   const [selectionTooltip, setSelectionTooltip] = useState(null)
 
   const location = useLocation()
-  const isHomePage = location.pathname === '/'
+  const isHomePage = location.pathname === '/app'
   const isAIChatPage = location.pathname === '/ai'
   const isSettingsPage = location.pathname === '/settings'
   const isProfilePage = location.pathname === '/profile'

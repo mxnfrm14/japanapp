@@ -4,7 +4,7 @@ import { useTheme } from "../contexts/useTheme";
 import { HouseIcon, CardsIcon, BookBookmarkIcon, GearIcon, SparkleIcon, UserIcon, SunIcon, MoonIcon, NotebookIcon } from '@phosphor-icons/react'
 
 const links = [
-  { to: '/',           label: 'Home',       icon: <HouseIcon size={20} weight="bold" />,       jptext: 'ホーム' },
+  { to: '/app',        label: 'Home',       icon: <HouseIcon size={20} weight="bold" />,       jptext: 'ホーム' },
   { to: '/flashcards', label: 'Flashcards', icon: <CardsIcon size={20} weight="bold" />,        jptext: 'フラッシュカード', soon: true },
   { to: '/vocabulary', label: 'Vocabulary', icon: <BookBookmarkIcon size={20} weight="bold" />, jptext: '単語' },
   { to: '/kana',       label: 'Kana',       icon: 'あ',                                         jptext: '仮名' },

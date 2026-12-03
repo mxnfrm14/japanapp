@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isDeleteConfirmationValid, requiresPassword } from '../utils/accountDeletion'
 import PageHeader from '../components/PageHeader'
@@ -130,13 +130,142 @@ function ChangePasswordSection() {
   )
 }
 
+const HOLD_TO_CONFIRM_DURATION = 1600
+
+function HoldToConfirmButton({ disabled, pending, onConfirm, children }) {
+  const [holding, setHolding] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const timerRef = useRef(null)
+  const activePointerIdRef = useRef(null)
+  const isHoldingRef = useRef(false)
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current === null) return
+    window.clearTimeout(timerRef.current)
+    timerRef.current = null
+  }, [])
+
+  const cancelHold = useCallback(() => {
+    if (!isHoldingRef.current) return
+    isHoldingRef.current = false
+    activePointerIdRef.current = null
+    clearTimer()
+    setHolding(false)
+  }, [clearTimer])
+
+  const completeHold = useCallback(() => {
+    if (!isHoldingRef.current) return
+    isHoldingRef.current = false
+    activePointerIdRef.current = null
+    clearTimer()
+    setHolding(false)
+    setConfirmed(true)
+    onConfirm()
+  }, [clearTimer, onConfirm])
+
+  const startHold = useCallback(() => {
+    if (disabled || confirmed || isHoldingRef.current) return
+    isHoldingRef.current = true
+    setHolding(true)
+    timerRef.current = window.setTimeout(completeHold, HOLD_TO_CONFIRM_DURATION)
+  }, [completeHold, confirmed, disabled])
+
+  useEffect(() => () => clearTimer(), [clearTimer])
+
+  useEffect(() => {
+    if (disabled && !pending) cancelHold()
+    if (!pending) setConfirmed(false)
+  }, [cancelHold, disabled, pending])
+
+  const releasePointerCapture = (event) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const endPointerHold = (event) => {
+    if (activePointerIdRef.current !== event.pointerId) return
+    cancelHold()
+    releasePointerCapture(event)
+  }
+
+  const handlePointerDown = (event) => {
+    if (!event.isPrimary || event.button !== 0 || disabled) return
+    activePointerIdRef.current = event.pointerId
+    event.currentTarget.setPointerCapture(event.pointerId)
+    startHold()
+  }
+
+  const handlePointerMove = (event) => {
+    if (!isHoldingRef.current || activePointerIdRef.current !== event.pointerId) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const padding = 8
+    if (
+      event.clientX < rect.left - padding ||
+      event.clientX > rect.right + padding ||
+      event.clientY < rect.top - padding ||
+      event.clientY > rect.bottom + padding
+    ) {
+      cancelHold()
+      releasePointerCapture(event)
+    }
+  }
+
+  const handleKeyDown = (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    if (!event.repeat) startHold()
+  }
+
+  const handleKeyUp = (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    cancelHold()
+  }
+
+  const isFilled = holding || confirmed || pending
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={pending ? 'Deleting your account' : 'Hold to permanently delete your account'}
+      aria-describedby="hold-delete-help"
+      aria-busy={holding || pending}
+      onBlur={cancelHold}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
+      onLostPointerCapture={cancelHold}
+      onPointerCancel={endPointerHold}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endPointerHold}
+      className="btn btn-danger-outline relative isolate w-full touch-none select-none overflow-hidden disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+    >
+      <span className="relative">{children}</span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-error text-text-inverse transition-[clip-path] motion-reduce:transition-none"
+        style={{
+          clipPath: isFilled ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)',
+          transitionDuration: holding ? `${HOLD_TO_CONFIRM_DURATION}ms` : '180ms',
+          transitionTimingFunction: holding ? 'linear' : 'cubic-bezier(0.23, 1, 0.32, 1)',
+        }}
+      >
+        {children}
+      </span>
+    </button>
+  )
+}
+
 function DeleteAccountSection() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const deleteAccount = useAuthStore((state) => state.deleteAccount)
   const dialogRef = useRef(null)
   const triggerRef = useRef(null)
-  const cancelRef = useRef(null)
+  const formRef = useRef(null)
+  const holdConfirmedRef = useRef(false)
   const confirmInputRef = useRef(null)
   const passwordInputRef = useRef(null)
   const submitting = useRef(false)
@@ -168,7 +297,6 @@ function DeleteAccountSection() {
     if (!dialog) return
     if (step > 0 && !dialog.open) dialog.showModal()
     if (step === 0 && dialog.open) dialog.close()
-    if (step === 1) cancelRef.current?.focus()
     if (step === 2) confirmInputRef.current?.focus()
   }, [step])
 
@@ -200,6 +328,8 @@ function DeleteAccountSection() {
 
   const onSubmit = async (event) => {
     event.preventDefault()
+    if (!holdConfirmedRef.current) return
+    holdConfirmedRef.current = false
     if (submitting.current || remaining > 0 || !valid) return
     submitting.current = true
     setPending(true)
@@ -257,13 +387,13 @@ function DeleteAccountSection() {
               and your progress. This cannot be undone.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button ref={cancelRef} type="button" onClick={close} className="btn btn-secondary">Cancel</button>
+              <button type="button" onClick={close} className="btn btn-secondary focus-visible:outline-border-strong">Cancel</button>
               <button type="button" onClick={() => setStep(2)} className="btn btn-danger-outline">Continue</button>
             </div>
           </div>
         )}
         {step === 2 && (
-          <form onSubmit={onSubmit} noValidate>
+          <form ref={formRef} onSubmit={onSubmit} noValidate>
             <h2 id={titleId} className="mb-2 text-2xl font-bold">Confirm deletion</h2>
             <p id={descId} className="text-sm text-text-secondary">This is your last chance. Your account will be deleted permanently.</p>
             <div className="mt-4 flex flex-col gap-4">
@@ -301,15 +431,21 @@ function DeleteAccountSection() {
               {formError && <div role="alert" className="rounded-xl border border-error px-4 py-3 text-sm text-error bg-error-subtle">{formError}</div>}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" onClick={close} disabled={pending} className="btn btn-secondary">Cancel</button>
-              <button
-                type="submit"
+              <button type="button" onClick={close} disabled={pending} className="btn btn-secondary focus-visible:outline-border-strong">Cancel</button>
+              <HoldToConfirmButton
                 disabled={!valid || pending || remaining > 0}
-                className="btn btn-danger w-full sm:w-auto"
+                pending={pending}
+                onConfirm={() => {
+                  holdConfirmedRef.current = true
+                  formRef.current?.requestSubmit()
+                }}
               >
-                {remaining > 0 ? `Try again in ${remaining}s` : pending ? 'Deleting...' : 'Delete my account permanently'}
-              </button>
+                {remaining > 0 ? `Try again in ${remaining}s` : pending ? 'Deleting...' : 'Hold to delete permanently'}
+              </HoldToConfirmButton>
             </div>
+            <p id="hold-delete-help" className="mt-2 text-xs text-text-muted">
+              Press and hold for 1.6 seconds to confirm. Release early to cancel.
+            </p>
           </form>
         )}
       </dialog>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeSlash } from '@phosphor-icons/react'
 import useCooldown from '../hooks/useCooldown'
 import { FEATURES } from '../utils/featureFlags'
@@ -15,6 +15,7 @@ import {
 
 function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { signInWithEmail, signUpWithEmail, startOAuth, clearError, clearNotice, isLoading, error, user, notice } = useAuthStore()
   // Captured once: the store notice is cleared on unmount (incl. StrictMode's simulated one).
   const [accountDeleted] = useState(notice === 'account_deleted')
@@ -23,7 +24,7 @@ function LoginPage() {
   const [oauthError, setOauthError] = useState('')
   const oauthStarted = useRef(false)
 
-  const [mode, setMode] = useState('signin')
+  const [mode, setMode] = useState(() => searchParams.get('mode') === 'signup' ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -98,7 +99,7 @@ function LoginPage() {
       }
 
       if (!isSignup || result.signedIn) {
-        navigate('/')
+        navigate('/app')
         return
       }
 
@@ -139,7 +140,7 @@ function LoginPage() {
         <div className="max-w-md w-full bg-surface rounded-2xl border border-border shadow-lg p-6">
           <h1 className="text-3xl font-bold text-text-primary">You are already signed in</h1>
           <p className="mt-3 text-sm text-text-secondary">Your session is active. Continue to your dashboard to manage your profile and explore the app.</p>
-          <button type="button" onClick={() => navigate('/')} className="btn btn-primary btn-lg mt-7 w-full rounded-xl shadow-primary">Go to App</button>
+          <button type="button" onClick={() => navigate('/app')} className="btn btn-primary btn-lg mt-7 w-full rounded-xl shadow-primary">Go to App</button>
         </div>
       </div>
     )

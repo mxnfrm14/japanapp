@@ -35,7 +35,7 @@ function AuthCallback() {
         if (!code || !verifier) throw new Error(EXPIRED_MESSAGE)
         return exchangeOAuthCode(code, verifier)
       })
-      .then(() => navigate('/', { replace: true }))
+      .then(() => navigate('/app', { replace: true }))
       .catch((err) => setError(err?.message || 'Sign-in failed, please try again'))
   }, [exchangeOAuthCode, navigate, location.pathname, location.search])
 
