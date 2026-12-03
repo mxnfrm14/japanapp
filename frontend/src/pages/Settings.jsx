@@ -134,10 +134,10 @@ const HOLD_TO_CONFIRM_DURATION = 1600
 
 function HoldToConfirmButton({ disabled, pending, onConfirm, children }) {
   const [holding, setHolding] = useState(false)
-  const [confirmed, setConfirmed] = useState(false)
   const timerRef = useRef(null)
   const activePointerIdRef = useRef(null)
   const isHoldingRef = useRef(false)
+  const confirmationStartedRef = useRef(false)
 
   const clearTimer = useCallback(() => {
     if (timerRef.current === null) return
@@ -159,23 +159,22 @@ function HoldToConfirmButton({ disabled, pending, onConfirm, children }) {
     activePointerIdRef.current = null
     clearTimer()
     setHolding(false)
-    setConfirmed(true)
+    confirmationStartedRef.current = true
     onConfirm()
   }, [clearTimer, onConfirm])
 
   const startHold = useCallback(() => {
-    if (disabled || confirmed || isHoldingRef.current) return
+    if (disabled || confirmationStartedRef.current || isHoldingRef.current) return
     isHoldingRef.current = true
     setHolding(true)
     timerRef.current = window.setTimeout(completeHold, HOLD_TO_CONFIRM_DURATION)
-  }, [completeHold, confirmed, disabled])
+  }, [completeHold, disabled])
 
   useEffect(() => () => clearTimer(), [clearTimer])
 
   useEffect(() => {
-    if (disabled && !pending) cancelHold()
-    if (!pending) setConfirmed(false)
-  }, [cancelHold, disabled, pending])
+    if (!pending) confirmationStartedRef.current = false
+  }, [pending])
 
   const releasePointerCapture = (event) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -223,7 +222,7 @@ function HoldToConfirmButton({ disabled, pending, onConfirm, children }) {
     cancelHold()
   }
 
-  const isFilled = holding || confirmed || pending
+  const isFilled = holding || pending
 
   return (
     <button
