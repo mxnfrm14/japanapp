@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm --dir frontend lint)",
+      "Bash(pnpm --dir frontend test)",
+      "Bash(pnpm --dir frontend build)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Read(**/.env.example)",
+      "Edit(**/.env.example)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Edit(backend/**)",
+      "Write(backend/**)",
+      "Edit(supabase/**)",
+      "Write(supabase/**)",
+      "Edit(scripts/seed/**)",
+      "Write(scripts/seed/**)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/.env.local)",
+      "Edit(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Edit(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Edit(**/.env.production)",
+      "Read(**/.env.development)",
+      "Edit(**/.env.development)",
+      "Read(**/.env.staging)",
+      "Edit(**/.env.staging)",
+      "Read(**/.env.test)",
+      "Edit(**/.env.test)",
+      "Read(**/.env.prod)",
+      "Edit(**/.env.prod)",
+      "Read(**/.env.dev)",
+      "Edit(**/.env.dev)"
+    ]
+  }
+}
