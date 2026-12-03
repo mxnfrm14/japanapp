@@ -70,7 +70,7 @@ function ResetPassword() {
     setPending(true)
     try {
       await resetPassword(tokenHash, password)
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
     } catch (err) {
       if (err?.code === 'rate_limited') {
         startCooldown(err.retryAfter)

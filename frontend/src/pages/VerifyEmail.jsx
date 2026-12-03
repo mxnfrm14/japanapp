@@ -45,7 +45,7 @@ function VerifyEmail() {
     setPending(true)
     try {
       await verifyEmail(tokenHash)
-      navigate('/', { replace: true })
+      navigate('/app', { replace: true })
     } catch (err) {
       if (err?.code === 'rate_limited') {
         startCooldown(err.retryAfter)

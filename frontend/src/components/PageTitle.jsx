@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { matchPath, useLocation } from 'react-router-dom'
 
 const pageTitles = [
+  { path: '/', title: 'Learn Japanese' },
+  { path: '/app', title: 'Home' },
   { path: '/login', title: 'Login' },
   { path: '/forgot-password', title: 'Forgot password' },
   { path: '/reset-password', title: 'Reset password' },

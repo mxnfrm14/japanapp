@@ -4,7 +4,7 @@ import { GraduationCapIcon, HouseIcon, NotebookIcon, SparkleIcon, UserIcon } fro
 import StudySheet from './StudySheet'
 
 const destinations = [
-  { to: '/', label: 'Home', icon: HouseIcon },
+  { to: '/app', label: 'Home', icon: HouseIcon },
   { to: '/diary', label: 'Diary', icon: NotebookIcon },
   { to: '/ai', label: 'AI Tutor', icon: SparkleIcon },
   { to: '/study', label: 'Study', icon: GraduationCapIcon, isStudy: true },
@@ -62,7 +62,7 @@ export default function BottomNav() {
             <NavLink
               key={to}
               to={to}
-              end={to === '/'}
+              end={to === '/app'}
               title={label}
               className={({ isActive }) => `${baseItem} ${
                 isTutor

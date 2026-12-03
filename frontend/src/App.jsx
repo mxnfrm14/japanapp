@@ -22,6 +22,7 @@ import Layout from './components/Layout'
 import { ThemeProvider } from './contexts/ThemeContext'
 import SessionExpiryDialog from './components/SessionExpiryDialog'
 import PageTitle from './components/PageTitle'
+import LandingPage from './pages/LandingPage'
 
 function ProtectedRoute({ children }) {
   const { user, isLoading } = useAuthStore()
@@ -64,7 +65,9 @@ function App() {
 
             {FEATURES.oauthGoogle && <Route path="/auth/callback" element={<AuthCallback />} />}
 
-            <Route path="/" element={(
+            <Route path="/" element={<LandingPage />} />
+
+            <Route path="/app" element={(
               <ProtectedRoute>
                 <Layout>
                   <Home />
